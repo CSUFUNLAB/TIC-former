@@ -107,6 +107,18 @@ class ReviewTests(unittest.TestCase):
             self.assertGreater(rep.grad[2:].abs().sum(), 0)
             self.assertTrue(torch.isfinite(model.objective(batch, labels * 0, ids * 0 - 1)))
 
+    def test_manifest_and_schema(self):
+        import csv
+        from pathlib import Path
+        root = Path(__file__).resolve().parent
+        rows = list(csv.DictReader((root / "manifest.csv").open(encoding="utf-8-sig")))
+        self.assertEqual(len(rows), 48)
+        self.assertEqual(sum(r["dataset"] == "jamshield" for r in rows), 20)
+        self.assertEqual(sum(r["dataset"] == "self_collected" for r in rows), 28)
+        for r in rows:
+            self.assertGreater(int(r["rows"]), 0)
+            self.assertEqual(len(r["sha256"]), 64)
+
     def test_order_and_direction(self):
         for order in (ORDER_PUBLIC, ORDER_SELF):
             self.assertEqual(sorted(order), list(range(37)))

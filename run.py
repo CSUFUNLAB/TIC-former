@@ -716,6 +716,17 @@ def verify(p, folder, smoke, expected):
         rows.append(row)
     write_rows(folder / "folds.csv", fold_rows)
     write_rows(folder / "scores.csv", rows)
+    manifest_lines = [
+        f"# snapshot={expected['snapshot']} protocol={p} smoke={smoke}",
+        f"{expected['implementation_sha256']}  run.py",
+        f"{expected['config_sha256']}  configs.json",
+        f"{expected['manifest_sha256']}  manifest.csv",
+        f"{expected['requirements_sha256']}  requirements.txt",
+    ]
+    for path in sorted(folder.rglob("*")):
+        if path.is_file() and path.name != "artifact_manifest.sha256":
+            manifest_lines.append(f"{digest(path)}  {path.relative_to(folder).as_posix()}")
+    (folder / "artifact_manifest.sha256").write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
     if smoke:
         print(p, "smoke only; not paper verification")
         return True
