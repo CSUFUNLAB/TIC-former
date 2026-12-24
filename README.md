@@ -2,7 +2,12 @@
 
 [TIC-Former](https://doi.org/10.1109/JSTSP.2026.3753099)（IEEE JSTSP）用于背景流量负载变化下的跨层无线干扰识别。
 
-> **定位声明（独立近似重实现 / 固定配置替代实验）**：本仓库为依据论文终稿公式（9）–（27）重建的可核验实现，**不宣称等价复现表 II、IV、V、VI 原表**（原论文逐折选参日志及 `A`/`B1`/`B2` 原始公开划分未找回；`configs.json` 使用固定配置 `128/4/2/256`、`epochs=60`、`config_mode=fixed-reconstruction`）。`A` 标注为 `TIC-Former (non-equivalent split)`，`B1`/`B2` 标注为 `TIC-Former (positive-class-only proxy objective)`，不含全表基线重训。
+> **核验范围与定位声明（仅限 TIC-Former 单模型固定配置近似重实现）**：
+> 1. **固定配置重实现（第 1 条）**：原论文逐折搜索与选参日志未找回，`configs.json` 固定为 `128/4/2/256`、`epochs=60`（无 GRL warmup），`scores.csv` 明确记录 `config_mode=fixed-reconstruction`，不与原表逐折选参混称。
+> 2. **独立代理协议（第 2 条）**：`A`、`B1`、`B2` 在 `scores.csv` 中单列为 `A-approx (non-equivalent split)`、`B1-proxy (positive-class-only proxy objective)`、`B2-proxy (positive-class-only proxy objective)`，不作为论文表 V、VI 等价复现。
+> 3. **受限数据（第 4 条）**：`C1`/`C2` 标记为 `restricted_author_approval`（需作者书面授权），不宣称第三方无条件独立复现。
+> 4. **仅限单模型（第 5 条）**：`model_scope=TIC-Former single model only (no baseline retraining)`，不含任何基线模型训练与“相对最强基线提升”比较复核。
+> 5. **完整性与数值分离（第 6 条）**：`verify` 返回 `0` 仅表示 `integrity_status=passed`（内部哈希与预测一致性通过），不表述为“论文复现通过”；与参考值的差异单独以 `signed_gap`、`abs_gap`、`sd_gap` 报告。
 
 ## 目录结构（共 6 个核心文件）
 

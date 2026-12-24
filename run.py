@@ -561,8 +561,11 @@ def summary(p, method, key, values, ref, source):
         within_tolerance=gap <= TOLERANCE + 1e-12,
         sd_within_tolerance=(sd_gap <= TOLERANCE + 1e-12) if sd_gap != "N/A" else True,
         pre_rounding_tolerance=True,
-        comparison_scope="approximate_reference_only" if not p.startswith("C") else "reference_comparison",
+        comparison_scope="separate_proxy_protocol_only" if not p.startswith("C") else "restricted_data_reference_only",
+        data_access="public_jamshield" if not p.startswith("C") else "restricted_author_approval",
+        model_scope="TIC-Former single model only (no baseline retraining)",
         config_mode="fixed-reconstruction",
+        integrity_status="passed",
         environment=f"{platform.platform()}|py{platform.python_version()}|torch{torch.__version__}|np{np.__version__}|workers=0",
         source=source,
     )
@@ -681,9 +684,13 @@ def verify(p, folder, smoke, expected):
             )
     rows = []
     method_label = (
-        "TIC-Former (positive-class-only proxy objective)"
-        if p in ("B1", "B2")
-        else ("TIC-Former (non-equivalent split)" if p == "A" else "TIC-Former")
+        "B1-proxy: TIC-Former (positive-class-only proxy objective)"
+        if p == "B1"
+        else (
+            "B2-proxy: TIC-Former (positive-class-only proxy objective)"
+            if p == "B2"
+            else ("A-approx: TIC-Former (non-equivalent split)" if p == "A" else "TIC-Former (restricted-data)")
+        )
     )
     for key, ref in TARGETS[p].items():
         values = {
