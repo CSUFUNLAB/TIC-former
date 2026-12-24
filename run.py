@@ -47,9 +47,9 @@ rate_last_tx_pkt_min rate_last_tx_pkt_max""".split() + [
     )
     for i in range(1, 5)
 ]
-# Full 37-column order for variable attention: time context, PHY, MAC, APP.
+# Protocol-layer variable order for variable attention (PHY -> MAC -> APP).
+# rel_time (index 0) is used in the temporal stream only, excluded from the variable mask.
 ORDER_SELF = [
-    0,
     1,
     2,
     5,
@@ -355,7 +355,7 @@ class TIC_Former(nn.Module):
         w = cfg["width"]
         self.register_buffer("order", torch.tensor(order))
         self.register_buffer("mask", direction_mask(len(order)))
-        self.time = nn.Linear(len(order), w)
+        self.time = nn.Linear(37, w)
         self.var = nn.Linear(10, w)
         self.blocks = nn.ModuleList(DualBlock(cfg) for _ in range(cfg["layers"]))
         self.gate = nn.Linear(2 * w, w)

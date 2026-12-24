@@ -134,11 +134,13 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(len(r["sha256"]), 64)
 
     def test_order_and_direction(self):
-        for order in (ORDER_PUBLIC, ORDER_SELF):
-            self.assertEqual(sorted(order), list(range(37)))
-        a = direction_mask(37).softmax(1)
-        self.assertEqual(a.triu(1).count_nonzero(), 0)
-        self.assertGreater(a[-1, 0], 0)
+        self.assertEqual(sorted(ORDER_PUBLIC), list(range(37)))
+        self.assertEqual(sorted(ORDER_SELF), list(range(1, 37)))
+        self.assertNotIn(0, ORDER_SELF)
+        for sz in (36, 37):
+            a = direction_mask(sz).softmax(1)
+            self.assertEqual(a.triu(1).count_nonzero(), 0)
+            self.assertGreater(a[-1, 0], 0)
 
     def test_grl(self):
         x = torch.ones(2, requires_grad=True)
