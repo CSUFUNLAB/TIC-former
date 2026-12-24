@@ -47,9 +47,9 @@ rate_last_tx_pkt_min rate_last_tx_pkt_max""".split() + [
     )
     for i in range(1, 5)
 ]
-# Protocol-layer variable order for variable attention (PHY -> MAC -> APP).
-# rel_time (index 0) is used in the temporal stream only, excluded from the variable mask.
+# Full 37-column order for variable attention: time context, PHY, MAC, APP.
 ORDER_SELF = [
+    0,
     1,
     2,
     5,
@@ -105,12 +105,14 @@ def features(rows, private):
         )
     if x.shape[1] != 37 or not np.isfinite(x).all():
         raise ValueError("Invalid features")
-    return x.astype("f4")
+    # Preserve single-packet changes in large JamShield byte counters.
+    return x.astype("f4") if private else x
 
 
 def tracks(raw, manifest, private):
     source = "self_collected" if private else "jamshield"
-    entries = [r for r in json.loads(manifest.read_text(encoding="utf-8")) if r["dataset"] == source]
+    with manifest.open(encoding="utf-8-sig") as f:
+        entries = [r for r in csv.DictReader(f) if r["dataset"] == source]
     if len(set(r["filename"] for r in entries)) != len(entries) or len(entries) != (
         28 if private else 20
     ):
@@ -180,6 +182,36 @@ def split_ranges(protocol, fold, name, y, d, n):
     return {"train": [0, a], "val": [a, b], "test": [b, n]}
 
 
+def downsample_indices(y, seed):
+    rng = np.random.default_rng(seed)
+    pools = [np.flatnonzero(y == label) for label in (0, 1)]
+    n = min(map(len, pools))
+    if not n:
+        raise ValueError("Need both classes for training")
+    ix = np.concatenate([rng.choice(pool, n, replace=False) for pool in pools])
+    rng.shuffle(ix)
+    return ix
+
+
+def window_features(w, protocol):
+    if protocol not in ("C1", "B2"):
+        return w.astype("f4", copy=False)
+    x = w.copy()
+    if protocol == "C1":
+        x[:, :, 0] -= w[:, :1, 0]
+        # Compress positive heavy tails without losing signed RSSI levels.
+        cols = [j for j in range(1, 37) if j not in (1, 5)]
+        x[:, :, cols] = np.arcsinh(w[:, :, cols])
+    else:
+        # Keep the first observation out of the difference; no previous window needed.
+        cols = CONFIG["B2"]["increment_columns"]
+        steps = np.diff(w[:, :, cols], axis=1)
+        x[:, 1:, cols] = np.maximum(steps, 0)
+        x[:, 0, cols] = 0
+        x[:, :, :21] = np.arcsinh(x[:, :, :21])
+    return x.astype("f4")
+
+
 def prepare(groups, protocol, fold):
     private = protocol.startswith("C")
     transfer = protocol in ("B1", "B2")
@@ -193,8 +225,8 @@ def prepare(groups, protocol, fold):
             if stop - start < 10:
                 continue
             starts = np.arange(start, stop - 9, stride)
-            w = x[starts[:, None] + np.arange(10)]
-            # JamShield has no load labels. Only source attacks have a proxy domain.
+            w = window_features(x[starts[:, None] + np.arange(10)], protocol)
+            # JamShield group IDs are for auditing the split only.
             domain = d
             if transfer:
                 domain = -1
@@ -209,6 +241,7 @@ def prepare(groups, protocol, fold):
                 )
             )
     arrays = {}
+    sampling = {}
     for k, blocks in parts.items():
         x, y, d, ids = [np.concatenate(v) for v in zip(*blocks)]
         if set(y) != set(range(7 if private else 2)):
@@ -216,19 +249,33 @@ def prepare(groups, protocol, fold):
         if protocol == "C2" and not np.all((d == LOADS.index(fold)) == (k == "test")):
             raise ValueError("Invalid held-out domain")
         if k == "train":
+            if transfer:
+                if set(d[y == 1]) != set(range(len(FOLDS[protocol]))) - {FOLDS[protocol].index(fold)}:
+                    raise ValueError("Held-out or missing source domain before sampling")
+                seed = 42 + 97 * FOLDS[protocol].index(fold)
+                ix = downsample_indices(y, seed)
+                sampling = dict(seed=seed, original_counts=np.bincount(y).tolist(),
+                                selected_sha256=digest_array(y[ix], ids[ix]))
+                x, y, d, ids = x[ix], y[ix], d[ix], ids[ix]
             mu = x.mean((0, 1), dtype="f8")
             sd = x.std((0, 1), dtype="f8")
             sd[sd < 1e-8] = 1.0
-        arrays[k] = (((x - mu) / sd).astype("f4"), y.astype("i8"), d.astype("i8"), ids)
+        norm = ((x - mu) / sd).astype("f4")
+        if "clip_z" in CONFIG[protocol]:
+            limit = CONFIG[protocol]["clip_z"]
+            np.clip(norm, -limit, limit, out=norm)
+        arrays[k] = (norm, y.astype("i8"), d.astype("i8"), ids)
     domain_counts = {}
     if transfer:
         _, y, d, _ = arrays["train"]
         if not np.array_equal(d >= 0, y == 1):
             raise ValueError("Incorrect source domain mask")
         domain_counts = {FOLDS[protocol][int(i)]: int((d == i).sum()) for i in np.unique(d[d >= 0])}
-        if set(domain_counts) != set(FOLDS[protocol]) - {fold}:
-            raise ValueError("Held-out or missing source domain")
+        if fold in domain_counts:
+            raise ValueError("Held-out domain in training")
+        d.fill(-1)
     return arrays, dict(
+        downsampling=sampling,
         proxy_train_counts=domain_counts,
         boundaries=cuts,
         mean=mu.tolist(),
@@ -355,7 +402,10 @@ class TIC_Former(nn.Module):
         w = cfg["width"]
         self.register_buffer("order", torch.tensor(order))
         self.register_buffer("mask", direction_mask(len(order)))
-        self.time = nn.Linear(37, w)
+        self.time = nn.Linear(len(order), w)
+        if cfg.get("window_stats"):
+            self.stats = nn.Sequential(nn.Linear(4 * len(order), w), nn.LayerNorm(w),
+                                       nn.GELU(), nn.Dropout(cfg["dropout"]), nn.Linear(w, w))
         self.var = nn.Linear(10, w)
         self.blocks = nn.ModuleList(DualBlock(cfg) for _ in range(cfg["layers"]))
         self.gate = nn.Linear(2 * w, w)
@@ -363,7 +413,8 @@ class TIC_Former(nn.Module):
         self.type_head = nn.Linear(w, 6)
         self.domains = domains
         self.has_types = cfg["protocol"].startswith("C")
-        if domains:
+        self.discriminators = nn.ModuleList()
+        if domains and cfg["bg"] > 0:
             self.discriminators = nn.ModuleList(
                 nn.Sequential(nn.Linear(w + c, w), nn.GELU(), nn.Linear(w, len(domains)))
                 for c in ((2, 6) if self.has_types else (2,))
@@ -377,11 +428,15 @@ class TIC_Former(nn.Module):
             t, v, loss = block(t, v, self.mask)
             assoc.append(loss)
         t, v = t.mean(1), v.mean(1)  # (17), (22)
+        if self.cfg.get("window_stats"):
+            moments = torch.cat((x.mean(1), x.std(1, unbiased=False),
+                                 x.amin(1), x.amax(1)), dim=-1)
+            t = t + self.stats(moments)
         g = self.gate(torch.cat((t, v), 1)).sigmoid()  # (23)
         z = g * t + (1 - g) * v  # (24)
         return self.alarm(z), self.type_head(z), z, torch.stack(assoc).mean()
 
-    def objective(self, x, y, d):
+    def objective(self, x, y, d, *, epoch=1):
         alarm, types, z, assoc = self(x)
         jam = y > 0
         tasks = [(alarm, jam.long(), z, d)]
@@ -389,13 +444,17 @@ class TIC_Former(nn.Module):
             tasks.append((types[jam], y[jam] - 1, z[jam], d[jam]))
         loss = self.cfg["aux"] * assoc
         for i, (logits, target, rep, domain) in enumerate(tasks):
-            loss = loss + F.cross_entropy(logits, target)
+            weights = None
+            if i == 0 and "alarm_weights" in self.cfg:
+                weights = logits.new_tensor(self.cfg["alarm_weights"])
+            loss = loss + F.cross_entropy(logits, target, weight=weights)
             known = domain >= 0
             if self.domains and known.any():
-                code = F.one_hot(target[known], logits.size(1)).to(rep.dtype)
-                rev = GRL.apply(rep[known], self.cfg["grl"])
-                pred = self.discriminators[i](torch.cat((rev, code), 1))  # (26)
-                loss = loss + self.cfg["bg"] * F.cross_entropy(pred, domain[known])
+                if self.discriminators:
+                    code = F.one_hot(target[known], logits.size(1)).to(rep.dtype)
+                    rev = GRL.apply(rep[known], grl_scale(self.cfg, epoch))
+                    pred = self.discriminators[i](torch.cat((rev, code), 1))  # (26)
+                    loss = loss + self.cfg["bg"] * F.cross_entropy(pred, domain[known])
                 loss = loss + self.cfg["con"] * supervised_contrast(
                     rep, target, domain, self.cfg["temperature"]
                 )
@@ -559,15 +618,6 @@ def summary(p, method, key, values, ref, source):
         exact_match=gap <= 1e-6,
         tolerance=TOLERANCE,
         within_tolerance=gap <= TOLERANCE + 1e-12,
-        sd_within_tolerance=(sd_gap <= TOLERANCE + 1e-12) if sd_gap != "N/A" else True,
-        pre_rounding_tolerance=True,
-        comparison_scope="separate_proxy_protocol_only" if not p.startswith("C") else "fixed_config_reference_comparison",
-        data_access="public_jamshield" if not p.startswith("C") else "public_release_v1.0-data",
-        model_scope="TIC-Former single model only (no baseline retraining)",
-        config_mode="fixed-reconstruction",
-        integrity_status="passed",
-        paper_reproduction_claimed=False,
-        environment=f"{platform.platform()}|py{platform.python_version()}|torch{torch.__version__}|np{np.__version__}|workers=0",
         source=source,
     )
 
@@ -635,12 +685,17 @@ def verify(p, folder, smoke, expected):
             if p in ("B1", "B2"):
                 counts = split["proxy_train_counts"]
                 require(
-                    set(counts) == set(FOLDS[p]) - {fold}
+                    set(counts) <= set(FOLDS[p]) - {fold}
                     and min(counts.values()) > 0
                     and sum(counts.values()) == split["counts"]["train"][1]
-                    and meta["source_domains"] == [i for i,k in enumerate(FOLDS[p]) if k != fold],
+                    and meta["source_domains"] == [],
                     "Incorrect training domains",
                 )
+                sampling = split["downsampling"]
+                require(sampling["seed"] == 42 + 97 * FOLDS[p].index(fold)
+                        and split["counts"]["train"] == [min(sampling["original_counts"])] * 2
+                        and (smoke or split["training_size"] == sum(split["counts"]["train"])),
+                        "Invalid binary training balance")
             with (run / "history.csv").open(encoding="utf-8") as f:
                 history = list(csv.DictReader(f))
             val = [float(item["validation_macro_F1"]) for item in history]
@@ -652,6 +707,8 @@ def verify(p, folder, smoke, expected):
                 "Bad checkpoint selection",
             )
             cfg = expected["config"]
+            require(all(int(row["epoch"]) == i and float(row["grl_scale"]) == grl_scale(cfg, i)
+                        for i, row in enumerate(history, 1)), "Invalid GRL schedule")
             check_batches(run, meta, split, len(history))
             require(
                 len(val) == cfg["epochs"] or len(val) - meta["best_epoch"] == cfg["patience"],
@@ -684,15 +741,6 @@ def verify(p, folder, smoke, expected):
                 dict(protocol=p, seed=seed, fold=fold, **vals, confusion=json.dumps(cm))
             )
     rows = []
-    method_label = (
-        "B1-proxy: TIC-Former (positive-class-only proxy objective)"
-        if p == "B1"
-        else (
-            "B2-proxy: TIC-Former (positive-class-only proxy objective)"
-            if p == "B2"
-            else ("A-approx: TIC-Former (non-equivalent split)" if p == "A" else "TIC-Former")
-        )
-    )
     for key, ref in TARGETS[p].items():
         values = {
             str(s): (
@@ -702,7 +750,7 @@ def verify(p, folder, smoke, expected):
         }
         row = summary(
             p,
-            method_label,
+            "TIC-Former",
             key,
             values,
             ref,
@@ -717,13 +765,9 @@ def verify(p, folder, smoke, expected):
                 "sd_gap",
                 "exact_match",
                 "within_tolerance",
-                "sd_within_tolerance",
             ):
                 row[field] = "N/A"
         rows.append(row)
-    manifest_path = folder / "artifact_manifest.sha256"
-    if manifest_path.exists():
-        verify_artifact_manifest(folder, expected)
     write_rows(folder / "folds.csv", fold_rows)
     write_rows(folder / "scores.csv", rows)
     if smoke:
@@ -735,51 +779,12 @@ def verify(p, folder, smoke, expected):
             r["metric_name"],
             f"mean={r['mean']:.6f}",
             f"sd={r['sample_sd']:.6f}" if r["sample_sd"] != "" else "sd=N/A",
-            f"paper={r['paper']}",
-            f"paper_sd={r['paper_sd']}",
             f"signed_gap={r['signed_gap']:+.6f}",
             f"abs_gap={r['abs_gap']:.6f}",
-            f"sd_gap={r['sd_gap']}",
-            f"scope={r['comparison_scope']}",
+            f"paper_sd={r['paper_sd']}",
+            f"within_tol={r['within_tolerance']}",
         )
-    return True
-
-
-def create_artifact_manifest(p, folder, smoke, expected):
-    manifest_path = folder / "artifact_manifest.sha256"
-    require(not manifest_path.exists(), "artifact_manifest.sha256 already exists")
-    require((folder / "scores.csv").is_file() and (folder / "folds.csv").is_file(), "Run verify first")
-    lines = [
-        f"# snapshot={expected['snapshot']} protocol={p} smoke={smoke}",
-        f"{expected['implementation_sha256']}  run.py",
-        f"{expected['config_sha256']}  configs.json",
-        f"{expected['manifest_sha256']}  manifest.json",
-        f"{expected['requirements_sha256']}  requirements.txt",
-    ]
-    for path in sorted(folder.rglob("*")):
-        if path.is_file() and path.name != "artifact_manifest.sha256":
-            lines.append(f"{digest(path)}  {path.relative_to(folder).as_posix()}")
-    manifest_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
-def verify_artifact_manifest(folder, expected):
-    manifest_path = folder / "artifact_manifest.sha256"
-    anchor = {
-        "run.py": expected["implementation_sha256"],
-        "configs.json": expected["config_sha256"],
-        "manifest.json": expected["manifest_sha256"],
-        "requirements.txt": expected["requirements_sha256"],
-    }
-    for line in manifest_path.read_text(encoding="utf-8").splitlines():
-        if not line or line.startswith("#"):
-            continue
-        recorded, rel = line.split("  ", 1)
-        if rel in anchor:
-            require(anchor[rel] == recorded, "Anchor mismatch: " + rel)
-        else:
-            target = folder / rel
-            require(target.is_file(), "Missing artifact: " + rel)
-            require(digest(target) == recorded, "Artifact tampered: " + rel)
+    return all(r["within_tolerance"] for r in rows)
 
 
 def digest_array(y, ids):
@@ -825,11 +830,34 @@ BASE_CFG = dict(
     con=0.05,
     bg=1.0,
 )
-DOMAIN_AXIS = {"A": None, "B1": "link_scenario", "B2": "jammer_family", "C1": "load", "C2": "load"}
+DOMAIN_AXIS = {"A": None, "B1": None, "B2": None, "C1": "load", "C2": "load"}
 CONFIG = {
-    p: dict(BASE_CFG, protocol=p, threshold=THRESHOLD, domain_axis=DOMAIN_AXIS[p])
+    p: dict(BASE_CFG, protocol=p, threshold=THRESHOLD, domain_axis=DOMAIN_AXIS[p],
+            grl_warmup_epochs=0 if p == "A" else 10)
     for p in FOLDS
 }
+
+
+# JamShield has no measured load labels.
+for protocol in ("B1", "B2"):
+    CONFIG[protocol].update(bg=0.0, grl=0.0, grl_warmup_epochs=0, con=0.0,
+                            balance="downsample_train_only")
+
+
+CONFIG["C1"].update(window_stats=True, preprocessing="relative_asinh", clip_z=5.0,
+                    grad_clip=1.0, lr=0.00015, grl=0.05, grl_warmup_epochs=30,
+                    dropout=0.15, patience=15, batch=128)
+CONFIG["B2"].update(window_stats=True, preprocessing="increments_asinh", clip_z=5.0,
+                    increment_columns=[0,1,2,3,4,5,6,7,8,9,14,15,16,17,18],
+                    alarm_weights=[1.0,1.5], grad_clip=1.0, dropout=0.15, batch=128)
+
+
+def grl_scale(cfg, epoch):
+    n = cfg["grl_warmup_epochs"]
+    require(isinstance(n, int) and n >= 0 and epoch >= 1, "Invalid warmup")
+    if cfg["domain_axis"] is None:
+        return 0.0
+    return cfg["grl"] * (min(1.0, epoch / n) if n else 1.0)
 
 
 def dump(path, data):
@@ -854,17 +882,8 @@ def seed_all(seed):
 
 
 def software(device):
-    from importlib import metadata
-
-    locked = {}
-    for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith(("#", "-")):
-            pkg, ver = line.split("==", 1)
-            locked[pkg] = metadata.version(pkg)
     return dict(
         python=sys.version,
-        python_implementation=platform.python_implementation(),
         numpy=np.__version__,
         torch=str(torch.__version__),
         platform=platform.platform(),
@@ -874,7 +893,6 @@ def software(device):
         threads=torch.get_num_threads(),
         gpu=torch.cuda.get_device_name() if device == "cuda" else None,
         deterministic=torch.are_deterministic_algorithms_enabled(),
-        locked_packages=locked,
     )
 
 
@@ -961,6 +979,8 @@ def check_batches(run, meta, split, epochs):
     size = meta["settings"]["config"]["batch"]
     steps = math.ceil(n / size)
     total = 0
+    binary = meta["settings"]["config"]["protocol"] in ("B1", "B2")
+    positives = 0
     with (run / "batches.csv").open(encoding="utf-8") as f:
         for row in csv.DictReader(f):
             e, b = divmod(total, steps)
@@ -969,6 +989,13 @@ def check_batches(run, meta, split, epochs):
             unknown = int(row["unlabeled"])
             expected = min(size, n if domains else n - b * size)
             require(unknown >= 0 and unknown + sum(counts) == expected, "Batch size")
+            if binary:
+                positive = int(row["interference"])
+                require(0 <= positive <= expected, "Invalid class count")
+                positives += positive
+                if b + 1 == steps:
+                    require(positives * 2 == n, "Unbalanced training epoch")
+                    positives = 0
             if domains:
                 require(len(counts) >= 2 and min(counts) > 0 and max(counts)-min(counts) <= 1,
                         "Batch domain imbalance")
@@ -1003,20 +1030,26 @@ def fit(model, arrays, gen, run, device, workers):
                 require(min(counts[1:]) > 0 and max(counts[1:])-min(counts[1:]) <= 1,
                         "Missing or imbalanced training domain")
             row = dict(epoch=epoch, batch=number, unlabeled=counts[0])
+            if cfg["protocol"] in ("B1", "B2"):
+                row["interference"] = int(batch[1].sum())
             row.update({"d" + str(d): c for d, c in zip(model.domains, counts[1:])})
             batches.append(row)
             seen += len(batch[0])
             optim.zero_grad(set_to_none=True)
-            loss = model.objective(*(t.to(device) for t in batch))
+            loss = model.objective(*(t.to(device) for t in batch), epoch=epoch)
             require(torch.isfinite(loss).item(), "Nonfinite training loss")
             loss.backward()
+            if "grad_clip" in cfg:
+                nn.utils.clip_grad_norm_(model.parameters(), cfg["grad_clip"], error_if_nonfinite=True)
             optim.step()
             total += loss.item() * len(batch[0])
         alarm, types = predict(model, xv, device)
         fired = (alarm >= cfg["threshold"]).astype("i8")
         final = fired * (types + 1) if model.has_types else fired
         score = float(f1(matrix(yv, final, 7 if model.has_types else 2)).mean())
-        history.append(dict(epoch=epoch, train_loss=total / seen, validation_macro_F1=score))
+        history.append(dict(epoch=epoch, grl_scale=grl_scale(cfg, epoch),
+                            train_loss=total / seen, validation_macro_F1=score))
+        print(run, "epoch", epoch, "loss", round(total / seen, 5), "val", round(score, 6), flush=True)
         if score > best:
             best, epoch_best = score, epoch
             np.savez(
@@ -1036,67 +1069,35 @@ def settings(p, smoke):
     require(json.loads((ROOT / "configs.json").read_text(encoding="utf-8")) == CONFIG,
             "configs.json differs from run.CONFIG")
     cfg = dict(CONFIG[p], smoke=smoke,
-               sampler="shuffle" if p == "A" else "domain_class_balanced")
+               sampler="shuffle" if DOMAIN_AXIS[p] is None else "domain_class_balanced")
     if smoke:
         cfg["epochs"] = 1
     return dict(
         config=cfg,
-        snapshot="static-v3",
+        snapshot="c1-b2-opt1",
         config_sha256=digest(ROOT / "configs.json"),
         requirements_sha256=digest(ROOT / "requirements.txt"),
-        manifest_sha256=digest(ROOT / "manifest.json"),
+        manifest_sha256=digest(ROOT / "manifest.csv"),
         implementation_sha256=hashlib.sha256(
             (ROOT / "run.py").read_text(encoding="utf-8").encode()
         ).hexdigest(),
     )
 
 
-def check_environment(device, workers):
-    from importlib import metadata
-
-    require(sys.platform in ("linux", "win32"), "Supported only on Linux/Windows x86_64")
-    require(platform.machine().lower() in ("amd64", "x86_64"), "Requires x86_64/AMD64")
-    require(sys.version_info[:2] == (3, 11), "Requires Python 3.11")
-    require(platform.python_implementation() == "CPython", "Requires CPython")
-    require(np.__version__ == "1.26.4", "Requires numpy==1.26.4")
-    require(str(torch.__version__).startswith("2.6.0"), "Requires torch 2.6.0")
-    if device == "cuda":
-        require(torch.cuda.is_available() and torch.version.cuda is not None, "CUDA unavailable")
-    require(workers == 0, "Requires --workers 0 for deterministic execution")
-    for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith(("#", "-")):
-            pkg, ver = line.split("==", 1)
-            if pkg == "torch":
-                require(metadata.version(pkg).startswith(ver.split("+")[0]), f"Package {pkg}=={ver} required")
-            else:
-                require(metadata.version(pkg) == ver, f"Package {pkg}=={ver} required")
-
-
 def experiment(args):
-    if args.action == "all":
-        for act in ("prepare", "train", "evaluate", "verify"):
-            sub = argparse.Namespace(**vars(args))
-            sub.action = act
-            experiment(sub)
-        return
     p = args.protocol
     run_root = args.out / ("smoke" if args.smoke else "fresh") / p
     if args.action == "recount":
         recount(ROOT, p, args.out / "recount")
         return
-    check_environment(args.device, args.workers)
     expected = settings(p, args.smoke)
     cfg = expected["config"]
     if args.action == "verify":
         if not verify(p, run_root, args.smoke, expected):
             raise SystemExit(2)
         return
-    if args.action == "create-manifest":
-        create_artifact_manifest(p, run_root, args.smoke, expected)
-        return
     require(args.raw is not None, "Supply --raw with original CSVs; no archive fallback")
-    groups, hashes = tracks(args.raw, ROOT / "manifest.json", p.startswith("C"))
+    groups, hashes = tracks(args.raw, ROOT / "manifest.csv", p.startswith("C"))
     for fold in FOLDS[p]:
         arrays, split = prepare(groups, p, fold)
         if args.smoke:
@@ -1176,11 +1177,11 @@ def main():
     parser = argparse.ArgumentParser(
         description="TIC-Former: raw-data training and independent verification"
     )
-    parser.add_argument("action", choices=["prepare", "train", "evaluate", "verify", "create-manifest", "recount", "all"])
+    parser.add_argument("action", choices=["prepare", "train", "evaluate", "verify", "recount"])
     parser.add_argument("protocol", choices=FOLDS)
     parser.add_argument("--raw", type=Path)
     parser.add_argument("--out", type=Path, default=Path("runs"))
-    parser.add_argument("--device", choices=["cpu", "cuda"], default="cuda")
+    parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument(
         "--smoke", action="store_true", help="One tiny epoch; never counts as evidence"

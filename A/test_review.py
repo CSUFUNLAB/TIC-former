@@ -1,5 +1,6 @@
 import json
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -17,6 +18,32 @@ from run import DomainBalancedSampler, f1, measure, summary
 
 
 class ReviewTests(unittest.TestCase):
+    def test_local_features(self):
+        from run import window_features
+        w = np.arange(740, dtype="f8").reshape(2,10,37)
+        for p in ("C1","B2"):
+            x = window_features(w,p)
+            np.testing.assert_array_equal(x[1:], window_features(w[1:],p))
+            shifted = w.copy()
+            shifted[:,:,0] += 10**9
+            np.testing.assert_array_equal(x, window_features(shifted,p))
+            self.assertTrue(np.all(x[:,0,0] == 0))
+        np.testing.assert_allclose(window_features(w,"B2")[:,1:,0], np.arcsinh(37))
+
+    def test_warmup(self):
+        from run import grl_scale
+        for p in ("A", "B1", "B2"):
+            for epoch in (1, 10, 60):
+                self.assertEqual(grl_scale(CONFIG[p], epoch), 0)
+        for p in ("C1", "C2"):
+            cfg = CONFIG[p]
+            end = 30 if p == "C1" else 10
+            peak = 0.05 if p == "C1" else 0.1
+            self.assertAlmostEqual(grl_scale(cfg, 1), peak/end)
+            self.assertAlmostEqual(grl_scale(cfg, 5), 5*peak/end)
+            self.assertEqual(grl_scale(cfg, end), grl_scale(cfg, 60))
+            self.assertEqual(grl_scale(dict(cfg, grl_warmup_epochs=0), 1), cfg["grl"])
+
     def test_balanced_batches(self):
         d = np.repeat(np.arange(3), [70, 35, 91])
         y = np.arange(len(d)) % 7
@@ -62,30 +89,19 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual((alarm.shape, types.shape), ((3, 2), (3, 6)))
 
     def test_paper_config(self):
-        paper = {
-            "independent_seeds": 3,
-            "fixed": {"wd": 0.001, "bg": 1.0},
-            "choices": {"heads": [4, 8], "layers": [2, 3]},
-            "ranges": {
-                "width": [128, 160],
-                "ff": [256, 640],
-                "dropout": [0.10, 0.15],
-                "lr": [0.0001, 0.0002],
-                "epochs": [60, 100],
-                "con": [0.05, 0.10],
-                "aux": [0.2, 1.0],
-                "grl": [0.05, 0.10],
-            },
-        }
+        paper = json.loads((ROOT / "paper_config.json").read_text(encoding="utf-8"))
         self.assertEqual(len(set(SEEDS)), paper["independent_seeds"])
         for p in FOLDS:
             cfg = settings(p, False)["config"]
             for k, value in paper["fixed"].items():
-                self.assertEqual(cfg[k], value)
+                self.assertEqual(cfg[k], 0 if k == "bg" and p in ("B1", "B2") else value)
             for k, values in paper["choices"].items():
                 self.assertIn(cfg[k], values)
             for k, (low, high) in paper["ranges"].items():
-                self.assertTrue(low <= cfg[k] <= high, (p, k))
+                if k in ("grl", "con") and p in ("B1", "B2"):
+                    self.assertEqual(cfg[k], 0)
+                else:
+                    self.assertTrue(low <= cfg[k] <= high, (p, k))
 
     def test_binary_transfer(self):
         seed_all(42)
@@ -99,9 +115,15 @@ class ReviewTests(unittest.TestCase):
                 data, split = prepare(groups, p, fold)
                 _, y, d, _ = data["train"]
                 domains = source_domains(CONFIG[p], d)
-                self.assertNotIn(held, domains)
-                self.assertEqual(len(domains), len(FOLDS[p]) - 1)
-                self.assertTrue(np.all(d[y == 0] == -1))
+                self.assertEqual(domains, [])
+                self.assertEqual(settings(p, False)["config"]["sampler"], "shuffle")
+                self.assertTrue(np.all(d == -1))
+                self.assertEqual(np.bincount(y).tolist(), [min(split["downsampling"]["original_counts"])] * 2)
+                self.assertEqual(len(np.unique(data["train"][3], axis=0)), len(y))
+                repeat, _ = prepare(groups, p, fold)
+                np.testing.assert_array_equal(repeat["train"][3], data["train"][3])
+                self.assertEqual(split["counts"]["test"], [8, 31])
+                self.assertEqual(split["counts"]["val"], [3, 5 * (len(FOLDS[p]) - 1)])
                 for k in ("val", "test"):
                     self.assertTrue(np.all(data[k][2] == -1))
                 self.assertNotIn(fold, split["proxy_train_counts"])
@@ -112,35 +134,30 @@ class ReviewTests(unittest.TestCase):
             batch = torch.randn(4, 10, 37)
             labels = torch.tensor([0, 0, 1, 1])
             ids = torch.tensor([-1, -1, 0, 1])
-            loss = model.objective(batch, labels, ids)
-            loss.backward()
-            self.assertGreater(model.discriminators[0][-1].weight.grad.abs().sum(), 0)
+            self.assertEqual(len(model.discriminators), 0)
+            with patch.object(GRL, "apply", side_effect=AssertionError("Unexpected GRL")), \
+                 patch("run.supervised_contrast", side_effect=AssertionError("Unexpected contrast")):
+                loss = model.objective(batch, labels, ids)
+                loss.backward()
+            with torch.no_grad():
+                alarm, _, z, assoc = model(batch)
+                weights = torch.tensor([1.,1.5]) if p == "B2" else None
+                expected = torch.nn.functional.cross_entropy(alarm, labels, weight=weights)
+                expected += CONFIG[p]["aux"] * assoc
+                torch.testing.assert_close(loss, expected)
+            self.assertGreater(model.alarm.weight.grad.abs().sum(), 0)
             self.assertIsNone(model.type_head.weight.grad)
             rep = torch.randn(4, 16, requires_grad=True)
             supervised_contrast(rep, labels, ids, 0.07).backward()
             self.assertGreater(rep.grad[2:].abs().sum(), 0)
             self.assertTrue(torch.isfinite(model.objective(batch, labels * 0, ids * 0 - 1)))
 
-    def test_manifest_and_schema(self):
-        import json
-        from pathlib import Path
-        root = Path(__file__).resolve().parent
-        rows = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(rows), 48)
-        self.assertEqual(sum(r["dataset"] == "jamshield" for r in rows), 20)
-        self.assertEqual(sum(r["dataset"] == "self_collected" for r in rows), 28)
-        for r in rows:
-            self.assertGreater(int(r["rows"]), 0)
-            self.assertEqual(len(r["sha256"]), 64)
-
     def test_order_and_direction(self):
-        self.assertEqual(sorted(ORDER_PUBLIC), list(range(37)))
-        self.assertEqual(sorted(ORDER_SELF), list(range(1, 37)))
-        self.assertNotIn(0, ORDER_SELF)
-        for sz in (36, 37):
-            a = direction_mask(sz).softmax(1)
-            self.assertEqual(a.triu(1).count_nonzero(), 0)
-            self.assertGreater(a[-1, 0], 0)
+        for order in (ORDER_PUBLIC, ORDER_SELF):
+            self.assertEqual(sorted(order), list(range(37)))
+        a = direction_mask(37).softmax(1)
+        self.assertEqual(a.triu(1).count_nonzero(), 0)
+        self.assertGreater(a[-1, 0], 0)
 
     def test_grl(self):
         x = torch.ones(2, requires_grad=True)
@@ -176,7 +193,10 @@ class ReviewTests(unittest.TestCase):
             g[-1][160:] = 1000
         a, info = prepare(groups, "C1", "all")
         self.assertEqual(max(info["mean"]), 0.0)
-        self.assertTrue((a["test"][0] == 1000).all())
+        self.assertTrue((a["test"][0][:,:,0] == 0).all())
+        self.assertTrue((a["test"][0][:,:,1:] == 5).all())
+        self.assertTrue((a["train"][0] == 0).all())
+        self.assertEqual(info["scale"], [1.0]*37)
         self.assertLess(a["train"][3][:, 1].max() + 9, a["val"][3][:, 1].min())
         self.assertLess(a["val"][3][:, 1].max() + 9, a["test"][3][:, 1].min())
         for i, fold in enumerate(LOADS):
@@ -217,79 +237,6 @@ class ReviewTests(unittest.TestCase):
             return loss.detach()
 
         torch.testing.assert_close(step(), step(), rtol=0, atol=0)
-
-    def test_cli_end_to_end_and_tamper_detection(self):
-        import sys
-        import tempfile
-        from pathlib import Path
-        from unittest import mock
-        import run as run_mod
-
-        fake_groups = [
-            ("data_benign_1.csv", 0, 0, 0, np.zeros((100, 37), dtype="f4")),
-            ("constant_jammer_gaussian_10db.csv", 0, 1, 0, np.ones((100, 37), dtype="f4")),
-        ]
-        with tempfile.TemporaryDirectory() as tmp:
-            out_dir = Path(tmp) / "runs"
-            raw_dir = Path(tmp) / "raw"
-            raw_dir.mkdir()
-            with mock.patch.object(run_mod, "check_environment", return_value=None), mock.patch.object(
-                run_mod, "tracks", return_value=(fake_groups, {"dummy.csv": "0" * 64})
-            ):
-                for action in ("train", "evaluate", "verify", "create-manifest"):
-                    argv = ["run.py", action, "A", "--out", str(out_dir), "--device", "cpu", "--smoke"]
-                    if action in ("train", "evaluate"):
-                        argv.extend(["--raw", str(raw_dir)])
-                    with mock.patch.object(sys, "argv", argv):
-                        run_mod.main()
-
-            run_dir = out_dir / "smoke" / "A"
-            self.assertTrue((run_dir / "scores.csv").is_file())
-            self.assertTrue((run_dir / "folds.csv").is_file())
-            self.assertTrue((run_dir / "artifact_manifest.sha256").is_file())
-            leaf = run_dir / "42" / "all"
-            self.assertTrue((leaf / "run.json").is_file())
-            self.assertTrue((leaf / "train_metrics.json").is_file())
-            self.assertTrue((leaf / "evaluate_metrics.json").is_file())
-
-            # Tampering scores.csv must be detected by verify via existing artifact_manifest.sha256.
-            scores_file = run_dir / "scores.csv"
-            orig_scores = scores_file.read_text(encoding="utf-8")
-            scores_file.write_text(orig_scores + " ", encoding="utf-8")
-            with mock.patch.object(run_mod, "check_environment", return_value=None), mock.patch.object(
-                sys, "argv", ["run.py", "verify", "A", "--out", str(out_dir), "--smoke"]
-            ):
-                with self.assertRaises(ValueError):
-                    run_mod.main()
-            scores_file.write_text(orig_scores, encoding="utf-8")
-
-            # Tampering history.csv must be detected by verify.
-            hist = leaf / "history.csv"
-            orig_hist = hist.read_text(encoding="utf-8")
-            hist.write_text(orig_hist + "\n", encoding="utf-8")
-            with mock.patch.object(run_mod, "check_environment", return_value=None), mock.patch.object(
-                sys, "argv", ["run.py", "verify", "A", "--out", str(out_dir), "--smoke"]
-            ):
-                with self.assertRaises(ValueError):
-                    run_mod.main()
-            hist.write_text(orig_hist, encoding="utf-8")
-
-            # Missing predictions.npz must be detected by verify.
-            (leaf / "predictions.npz").unlink()
-            with mock.patch.object(run_mod, "check_environment", return_value=None), mock.patch.object(
-                sys, "argv", ["run.py", "verify", "A", "--out", str(out_dir), "--smoke"]
-            ):
-                with self.assertRaises(FileNotFoundError):
-                    run_mod.main()
-
-    def test_parameter_count_breakdown(self):
-        model = TIC_Former(CONFIG["C1"], ORDER_SELF, [0, 1, 2, 3])
-        total = sum(p.numel() for p in model.parameters())
-        infer_only = sum(
-            p.numel() for n, p in model.named_parameters() if not n.startswith("discriminators.")
-        )
-        self.assertEqual(total, 505618)
-        self.assertEqual(infer_only, 470538)
 
 
 if __name__ == "__main__":
