@@ -5,7 +5,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from audit_c2_raw import packet_rows
+from audit_c2_raw import MANIFEST, packet_rows
+from packet_timing import clock_timing
 
 
 def extra(b,pos,rtlen,ts,bins,index,legacy,ht,signal,missing,subtype,bad,retry,length):
@@ -32,15 +33,10 @@ def extra(b,pos,rtlen,ts,bins,index,legacy,ht,signal,missing,subtype,bad,retry,l
     # Use low 32 bits modulo 2**32 for adjacent differences only.
     base=pos+np.where(ext,16,8)
     clock=sum(b[base+j].astype("int64")<<(8*j) for j in range(4))
-    dt=np.diff(clock,prepend=clock[0])%(2**32)
-    pair=np.r_[False,np.diff(bins)==0]&(dt<200000)
-    prev=lambda x:np.r_[False,x[:-1]]
-    for key,mask in [("all",pair),("bad",bad),("post",prev(bad)),("miss",missing),
-                     ("ctrl",~bad&ctrl),("data",~bad&data),("retry",~bad&data&retry),
-                     ("reply",~bad&ctrl&prev(data&~bad))]:
-        hist("clock_"+key,pair&mask,dt,[0,16,32,48,64,80,96,128,192,256,512,1024,4096])
+    timing, dt, pair = clock_timing(clock, bins, index, bad, missing, ctrl, data, retry)
+    out.update(timing)
     diff=np.abs(np.diff(delta,prepend=delta[0]))
-    both=valid&prev(valid)&pair
+    both=valid&np.r_[False,valid[:-1]]&pair
     for key,mask in [("fast",dt<=256),("slow",dt>256)]:
         hist("swing_"+key,both&mask,diff,[0,1,2,3,5,8,12])
     return out
@@ -53,7 +49,7 @@ def main():
     p.add_argument("--out",type=Path,default=Path("local_data/capture15"))
     a=p.parse_args()
     a.out.mkdir(parents=True,exist_ok=False)
-    manifest=pd.read_csv(Path(__file__).parent/"docs/data_manifest.csv")
+    manifest=pd.read_csv(MANIFEST)
     for r in manifest.query("dataset=='self_collected'").itertuples():
         csv=a.data/r.filename
         if hashlib.sha256(csv.read_bytes()).hexdigest()!=r.sha256:

@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from audit_c2_raw import packet_rows
+from audit_c2_raw import MANIFEST, packet_rows
 
 
 def profile(b, pos, rtlen, ts, bins, index, legacy, ht, signal, missing,
@@ -53,7 +53,7 @@ def main():
     p.add_argument("--out", type=Path, default=Path("local_data/capture16"))
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=False)
-    manifest = pd.read_csv(Path(__file__).parent/"docs/data_manifest.csv")
+    manifest = pd.read_csv(MANIFEST)
     for r in manifest.query("dataset=='self_collected'").itertuples():
         csv = a.data/r.filename
         if hashlib.sha256(csv.read_bytes()).hexdigest() != r.sha256:

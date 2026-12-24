@@ -6,24 +6,18 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from audit_c2_raw import packet_rows
+from audit_c2_raw import MANIFEST, packet_rows
+from packet_timing import frame_timing
 
 
 def physical(b,pos,rtlen,ts,bins,index,legacy,ht,signal,missing,subtype,bad,retry,length):
-    def cnt(mask):
-        return np.bincount(bins,weights=mask,minlength=index.max()+1)[index].astype(float)
-    # Relative inter-frame times only within the same 200 ms bin.
-    delta = np.diff(ts, prepend=ts[0])
-    paired = np.r_[False, np.diff(bins)==0] & (delta>=0)
-    out={}
+    out, delta, paired = frame_timing(ts, bins, index, bad)
     def histogram(key,mask,code,n):
         # Each output bin is a sufficient count, not a reported feature by itself.
         hist = np.bincount(bins[mask]*n+code[mask],minlength=(int(bins.max())+1)*n)
         hist = hist.reshape(-1,n)[index]
         for k in range(n):
             out[key+"_"+str(k)]=hist[:,k]
-    for key,mask in [("rx",paired),("error",paired & bad),("success",paired & ~bad)]:
-        histogram("phy_gap_"+key,mask,np.searchsorted([16,32,64,128,256,512,1024,2048,4096],delta),10)
     # MCS index of 39-byte and 29-byte HT layouts in the archived monitor captures.
     mcs_ok = ht | ((rtlen==29)&missing)
     mcs = b[pos+np.where(ht,36,28)].astype(int)
@@ -66,7 +60,7 @@ def main():
     p.add_argument("--out",type=Path,default=Path("local_data/capture9"))
     a=p.parse_args()
     a.out.mkdir(parents=True,exist_ok=False)
-    manifest=pd.read_csv(Path(__file__).parent/"docs/data_manifest.csv")
+    manifest=pd.read_csv(MANIFEST)
     for r in manifest.query("dataset=='self_collected'").itertuples():
         csv=a.data/r.filename
         if hashlib.sha256(csv.read_bytes()).hexdigest()!=r.sha256:

@@ -35,7 +35,7 @@ python verify_reports.py
 每个命令块均从仓库根目录开始，使用独立环境和全新输出目录。第三方许可见 [B/THIRD_PARTY.md](B/THIRD_PARTY.md) 与 [events/licenses](events/licenses)。
 
 - A、B1、B2：[JamShield 固定快照](https://github.com/panitsasi/JamShield-Dataset/tree/6a44c02e5dafdefdfd628e1712335c95eb5c48b9/data)。将 RAW 换为仅含 20 个原始 CSV 的绝对路径。
-- C1、C2：[下载 Round1 KPI 数据集（28 个 CSV）](https://github.com/CSUFUNLAB/TIC-former/releases/tag/v1.0-data)，可对照[文件清单](A/manifest.csv)核验。以下命令读取基于 KPI 和抓包统计生成的事件缓存，发布包不含缓存。C1 需要 `events/local_data/v21/C1/all/`，C2 需要 `events/local_data/` 下的 `c2_v11`、`c2_v15`、`c2_v16`、`c2_v17`。
+- C1、C2：[下载 Round1 KPI 数据集（28 个 CSV）](https://github.com/CSUFUNLAB/TIC-former/releases/tag/v1.0-data)，按[清单](A/manifest.csv)校验。将 `KPI_DIR` 换为解压目录，`PCAP_DIR` 换为配套的 28 个原始抓包所在目录。已有抓包统计时可将 `--captures PCAP_DIR` 换为 `--stats STATS_DIR`（含 `capture9`、`capture15`、`capture16`）。发布包不含抓包或统计文件，仅凭 KPI 无法还原[帧间时间特征](events/packet_timing.py)。
 
 ### A
 
@@ -69,6 +69,13 @@ python experiments/public/verify.py B2 results/B2
 
 ```bash
 cd events
+python -m pip install -r requirements-events.txt
+python prepare_events.py --data KPI_DIR --captures PCAP_DIR --out local_data
+```
+
+```bash
+cd events
+python -m pip install numpy==1.24.4 torch==2.4.1
 python c2_baselines.py --input events-c1 --tic-variant both --workers 3 --threads 1 --methods tic --seeds 42 43 44 --runs fit/c1_v21
 python score_v21.py fit
 ```

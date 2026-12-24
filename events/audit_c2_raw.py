@@ -8,10 +8,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+MANIFEST = Path(__file__).resolve().parents[1] / "A" / "manifest.csv"
+
 
 def packet_rows(path, frame, extra_features=None):
     b = np.memmap(path, dtype=np.uint8, mode="r")
-    if bytes(b[:4]).hex() != "d4c3b2a1" or struct.unpack_from("<I", b, 20)[0] != 127:
+    if len(b) < 24 or bytes(b[:4]).hex() != "d4c3b2a1" or struct.unpack_from("<I", b, 20)[0] != 127:
         raise ValueError("Expected classic little-endian microsecond Radiotap pcap")
     off, offsets = 24, []
     size = struct.Struct("<I").unpack_from
@@ -23,7 +25,10 @@ def packet_rows(path, frame, extra_features=None):
         off += n + 16
     if off != len(b):
         raise ValueError("Truncated pcap")
+    if not offsets:
+        raise ValueError("No frames in capture")
     i = np.asarray(offsets, dtype=np.int64)
+    del offsets
     def uint(pos):
         return sum(b[pos + j].astype("int64") << (8*j) for j in range(4))
     ts = uint(i) * 1000000 + uint(i+4)
@@ -117,7 +122,7 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
-    manifest = pd.read_csv(Path(__file__).parent / "docs/data_manifest.csv")
+    manifest = pd.read_csv(MANIFEST)
     records, cells = [], []
     for r in manifest.query("dataset == 'self_collected'").itertuples():
         path = args.data / r.filename

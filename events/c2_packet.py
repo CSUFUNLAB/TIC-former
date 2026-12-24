@@ -6,6 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from audit_c2_raw import MANIFEST
 from sklearn.ensemble import ExtraTreesClassifier
 from ticformer.c2_packet import make_windows, window_views, segments
 from ticformer.metrics import f1_score
@@ -21,7 +22,7 @@ def write(path, data):
 
 def prepare(a,extract=window_views):
     from prepare import BASE24_FEATURES, EXPECTED, LABELS
-    manifest = pd.read_csv(Path(__file__).parent / "docs/data_manifest.csv")
+    manifest = pd.read_csv(MANIFEST)
     checks = dict(zip(manifest.filename, manifest.sha256))
     a.cache.mkdir(parents=True, exist_ok=False)
     for d, domain in enumerate(LOADS):
