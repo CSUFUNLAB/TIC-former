@@ -846,6 +846,14 @@ def seed_all(seed):
 
 
 def software(device):
+    from importlib import metadata
+
+    locked = {}
+    for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith(("#", "-")):
+            pkg, ver = line.split("==", 1)
+            locked[pkg] = metadata.version(pkg)
     return dict(
         python=sys.version,
         numpy=np.__version__,
@@ -857,6 +865,7 @@ def software(device):
         threads=torch.get_num_threads(),
         gpu=torch.cuda.get_device_name() if device == "cuda" else None,
         deterministic=torch.are_deterministic_algorithms_enabled(),
+        locked_packages=locked,
     )
 
 
@@ -1034,6 +1043,8 @@ def settings(p, smoke):
 
 
 def check_environment(device, workers):
+    from importlib import metadata
+
     require(sys.platform == "win32", "Supported only on Windows x64")
     require(platform.machine().lower() in ("amd64", "x86_64"), "Requires Windows x64")
     require(sys.version_info[:3] == (3, 11, 13), "Requires CPython 3.11.13")
@@ -1042,6 +1053,11 @@ def check_environment(device, workers):
     require(torch.version.cuda is None and not torch.cuda.is_available(), "Requires CPU-only PyTorch build (cuda is None)")
     require(device == "cpu", "Requires --device cpu")
     require(workers == 0, "Requires --workers 0 for deterministic execution")
+    for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith(("#", "-")):
+            pkg, ver = line.split("==", 1)
+            require(metadata.version(pkg) == ver, f"Package {pkg}=={ver} required")
 
 
 def experiment(args):
