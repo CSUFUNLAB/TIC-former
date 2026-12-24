@@ -3,16 +3,16 @@ import unittest
 import numpy as np
 import torch
 
-from prepare import FOLDS, LOADS, ORDER_PUBLIC, ORDER_SELF, prepare, split_ranges
-from experiments.common.model.TIC_Former import (
+from run import FOLDS, LOADS, ORDER_PUBLIC, ORDER_SELF, prepare, split_ranges
+from run import (
     GRL,
     MCDA,
     TIC_Former,
     direction_mask,
     supervised_contrast,
 )
-from train import CONFIG, seed_all
-from verify import f1, measure, summary
+from run import CONFIG, seed_all
+from run import f1, measure, summary
 
 
 class ReviewTests(unittest.TestCase):

@@ -6,7 +6,7 @@
 
 ## 划分和特征
 
-[字段顺序](features.csv) 标注零基索引、变量流重排位置。prepare.py 的 tracks、features、split_ranges、prepare 是实际执行代码。清单列出文件名、行数、字节数和 SHA-256；不拼接采集场次，按字段名取值，不用文件名中的功率标签作为特征。非有限数与空值补零。
+[字段顺序](features.csv) 标注零基索引、变量流重排位置。run.py 中 prepare.py 段的 tracks、features、split_ranges、prepare 是实际执行代码。清单列出文件名、行数、字节数和 SHA-256；不拼接采集场次，按字段名取值，不用文件名中的功率标签作为特征。非有限数与空值补零。
 
 A/B1/B2：每个文件按 station 分组、sample 排序，验证 attack，取 37 个原始计数及物理测量字段，不输入 station、sample、attack。窗口长度 10，步长 5。A 与公开数据中的 clean 轨迹在每组取前 70% 为开发集，开发集前 80% 训练、余下验证，末 30% 测试。B1 对 10db、20db、25db、additional_end_devices、dynamic_gain、los、nlos 逐一留出干扰场景；B2 对 constant、random、reactive 逐一留出干扰族。留出干扰全部测试，其余干扰 80/20 时间切分训练/验证。该公开基准时间切分是本次防窗口重叠的重建选择，不声称为原论文唯一划分。
 
