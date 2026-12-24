@@ -4,3 +4,4 @@ comparison/B1,positive-F1,9,experiments/B1/TIC-Former_B1.py
 comparison/B2,macro-F1,9,experiments/B2/TIC-Former_B2.py
 comparison/C1,E2E-macro-F1,8,experiments/C1/TIC-Former_C1.py
 comparison/C2,E2E-macro-F1,15,experiments/C2/TIC-Former_C2.py
+train/C2,E2E-macro-F1,1,experiments/C2/direct.py
