@@ -41,7 +41,7 @@ py -3.11 -m venv .venv
   git -c core.autocrlf=false clone https://github.com/panitsasi/JamShield-Dataset.git ..\JamShield-Dataset
   git -C ..\JamShield-Dataset -c core.autocrlf=false checkout --detach 6a44c02e5dafdefdfd628e1712335c95eb5c48b9
   ```
-- **自采数据（C1 / C2，28 个 `round1` KPI CSV）**：无公开许可，按 [DATA.md](DATA.md) 向 `tangfengxiao@csu.edu.cn` 发送申请（附机构、用途、存储方式与 `manifest.csv`）。`run.py` 强制校验 48 个 CSV 的行数与 SHA-256。
+- **自采数据（C1 / C2，28 个 `round1` KPI CSV）**：无公开许可，按 [DATA.md](DATA.md) 向 `tangfengxiao@csu.edu.cn` 发送申请（附机构、用途、存储方式与 `manifest.csv`）。`run.py` 按协议所属数据集分别校验公开 20 个或自采 28 个 CSV 的行数与 SHA-256（`test_review.py` 校验 `manifest.csv` 全部 48 条记录）。
 
 ## 运行命令与一键脚本
 
