@@ -9,7 +9,7 @@
 ```text
 ├── run.py                # 统一入口：prepare / train / evaluate / verify / all / recount
 ├── test_review.py        # 单元测试（13 项，含公式、采样器、划分、指标与 manifest 校验）
-├── manifest.csv          # 48 个原始 CSV（20 公开 + 28 自采）的文件名、行数、字节数与 SHA-256
+├── manifest.json         # 48 个原始 CSV（20 公开 + 28 自采）的文件名、行数、字节数与 SHA-256
 ├── configs.json          # 五协议固定执行配置快照（种子 42/43/44，Stage-1 阈值 0.5）
 ├── requirements.txt      # 锁定依赖（Windows x64 / CPython 3.11.13 / torch==2.6.0+cpu / numpy==1.26.4）
 └── README.md             # 本文档（含数据说明、方法差异与本地实测记录）
@@ -37,12 +37,12 @@ py -3.11 -m venv .venv
   git -c core.autocrlf=false clone https://github.com/panitsasi/JamShield-Dataset.git ..\JamShield-Dataset
   git -C ..\JamShield-Dataset -c core.autocrlf=false checkout --detach 6a44c02e5dafdefdfd628e1712335c95eb5c48b9
   ```
-- **自采数据（C1 / C2，28 个 `round1` KPI CSV）**：无公开许可，**第三方独立复现标记为受限（需权利人书面授权）**。可向论文通讯作者 `tangfengxiao@csu.edu.cn` 发送主题 `Request: TIC-Former round1 merged KPI CSVs, DOI 10.1109/JSTSP.2026.3753099`（附姓名、单位、用途、保存方式与 `manifest.csv`）申请；获批后将 28 个文件放入同一目录，文件命名规则为 `exp_<label>_pwr10dBm_<load>_round1_merged_kpi.csv`（`<label>` ∈ `{clean,type1..type6}`，`<load>` ∈ `{bg2M,bg10M,bg20M,bg35M}`）。7 类 × 4 负载，去掉前 10 条预热后共 41,989 条原始记录、41,457 个窗口（窗长 10、步长 1，37 维特征）；`C1` 窗口数 26,421 / 6,431 / 8,101；`C2` 依次留出一档负载。CSV 表头须包含 `timestamp,label,bg_bw,round` 及 24 个基础 KPI 字段，样例如下：
+- **自采数据（C1 / C2，28 个 `round1` KPI CSV）**：无公开许可，**第三方独立复现标记为受限（需权利人书面授权）**。可向论文通讯作者 `tangfengxiao@csu.edu.cn` 发送主题 `Request: TIC-Former round1 merged KPI CSVs, DOI 10.1109/JSTSP.2026.3753099`（附姓名、单位、用途、保存方式与 `manifest.json`）申请；获批后将 28 个文件放入同一目录，文件命名规则为 `exp_<label>_pwr10dBm_<load>_round1_merged_kpi.csv`（`<label>` ∈ `{clean,type1..type6}`，`<load>` ∈ `{bg2M,bg10M,bg20M,bg35M}`）。7 类 × 4 负载，去掉前 10 条预热后共 41,989 条原始记录、41,457 个窗口（窗长 10、步长 1，37 维特征）；`C1` 窗口数 26,421 / 6,431 / 8,101；`C2` 依次留出一档负载。CSV 表头须包含 `timestamp,label,bg_bw,round` 及 24 个基础 KPI 字段，样例如下：
   ```csv
   timestamp,label,bg_bw,round,rel_time,target_rssi_mean,target_rssi_std,target_iat_mean,target_iat_std,global_rssi_mean,global_rssi_std,target_rate_mean,target_rate_std,global_is_malformed_mean,global_is_malformed_std,target_retry_bit_mean,target_retry_bit_std,target_nav_duration_mean,target_nav_duration_std,target_pkt_count,global_nav_duration_mean,global_nav_duration_std,global_pkt_count,app_throughput_mbps,app_jitter_ms,app_lost_packets,app_total_packets,app_loss_percent
   1700000000.2,clean,10M,1,0.2,-42.5,1.2,0.004,0.001,-44.1,2.0,54.0,0.0,0.0,0.0,0.02,0.14,120.0,15.0,50,150.0,22.0,80,9.8,1.1,0,200,0.0
   ```
-- **清单核验**：`run.py` 按协议所属数据集分别校验公开 20 个或自采 28 个 CSV 的行数与 SHA-256（`test_review.py` 校验 `manifest.csv` 全部 48 条记录）。所有协议先切分后窗口化，仅从训练窗口估计标准化统计量。
+- **清单核验**：`run.py` 按协议所属数据集分别校验公开 20 个或自采 28 个 CSV 的行数与 SHA-256（`test_review.py` 校验 `manifest.json` 全部 48 条记录）。所有协议先切分后窗口化，仅从训练窗口估计标准化统计量。
 
 ## 方法实现与终稿差异摘要
 

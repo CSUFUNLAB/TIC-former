@@ -110,8 +110,7 @@ def features(rows, private):
 
 def tracks(raw, manifest, private):
     source = "self_collected" if private else "jamshield"
-    with manifest.open(encoding="utf-8-sig") as f:
-        entries = [r for r in csv.DictReader(f) if r["dataset"] == source]
+    entries = [r for r in json.loads(manifest.read_text(encoding="utf-8")) if r["dataset"] == source]
     if len(set(r["filename"] for r in entries)) != len(entries) or len(entries) != (
         28 if private else 20
     ):
@@ -746,7 +745,7 @@ def create_artifact_manifest(p, folder, smoke, expected):
         f"# snapshot={expected['snapshot']} protocol={p} smoke={smoke}",
         f"{expected['implementation_sha256']}  run.py",
         f"{expected['config_sha256']}  configs.json",
-        f"{expected['manifest_sha256']}  manifest.csv",
+        f"{expected['manifest_sha256']}  manifest.json",
         f"{expected['requirements_sha256']}  requirements.txt",
     ]
     for path in sorted(folder.rglob("*")):
@@ -760,7 +759,7 @@ def verify_artifact_manifest(folder, expected):
     anchor = {
         "run.py": expected["implementation_sha256"],
         "configs.json": expected["config_sha256"],
-        "manifest.csv": expected["manifest_sha256"],
+        "manifest.json": expected["manifest_sha256"],
         "requirements.txt": expected["requirements_sha256"],
     }
     for line in manifest_path.read_text(encoding="utf-8").splitlines():
@@ -1027,7 +1026,7 @@ def settings(p, smoke):
         snapshot="static-v3",
         config_sha256=digest(ROOT / "configs.json"),
         requirements_sha256=digest(ROOT / "requirements.txt"),
-        manifest_sha256=digest(ROOT / "manifest.csv"),
+        manifest_sha256=digest(ROOT / "manifest.json"),
         implementation_sha256=hashlib.sha256(
             (ROOT / "run.py").read_text(encoding="utf-8").encode()
         ).hexdigest(),
@@ -1068,7 +1067,7 @@ def experiment(args):
         create_artifact_manifest(p, run_root, args.smoke, expected)
         return
     require(args.raw is not None, "Supply --raw with original CSVs; no archive fallback")
-    groups, hashes = tracks(args.raw, ROOT / "manifest.csv", p.startswith("C"))
+    groups, hashes = tracks(args.raw, ROOT / "manifest.json", p.startswith("C"))
     for fold in FOLDS[p]:
         arrays, split = prepare(groups, p, fold)
         if args.smoke:

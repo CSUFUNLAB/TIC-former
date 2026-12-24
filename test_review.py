@@ -122,11 +122,10 @@ class ReviewTests(unittest.TestCase):
             self.assertTrue(torch.isfinite(model.objective(batch, labels * 0, ids * 0 - 1)))
 
     def test_manifest_and_schema(self):
-        import csv
+        import json
         from pathlib import Path
         root = Path(__file__).resolve().parent
-        with (root / "manifest.csv").open(encoding="utf-8-sig") as f:
-            rows = list(csv.DictReader(f))
+        rows = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(len(rows), 48)
         self.assertEqual(sum(r["dataset"] == "jamshield" for r in rows), 20)
         self.assertEqual(sum(r["dataset"] == "self_collected" for r in rows), 28)

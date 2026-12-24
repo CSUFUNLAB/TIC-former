@@ -1,0 +1,338 @@
+[
+  {
+    "dataset": "self_collected",
+    "filename": "exp_clean_pwr10dBm_bg10M_round1_merged_kpi.csv",
+    "rows": 1497,
+    "bytes": 437138,
+    "sha256": "9172d230e4c904f75513a5cbb02cb368d861e08ba20aad4e7100549628f2180f"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_clean_pwr10dBm_bg20M_round1_merged_kpi.csv",
+    "rows": 1497,
+    "bytes": 434930,
+    "sha256": "c42787c169e2f07044dff6cb977b1b15df25f6785b7c6e4e2cda373e9bad6bcd"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_clean_pwr10dBm_bg2M_round1_merged_kpi.csv",
+    "rows": 1500,
+    "bytes": 391266,
+    "sha256": "75162292ad5763746e4e19e981a31393a204e5ca6ac63b73ad615866c7439f0e"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_clean_pwr10dBm_bg35M_round1_merged_kpi.csv",
+    "rows": 1499,
+    "bytes": 434510,
+    "sha256": "981db279c3451bb056f4f9dc3820e1dc33252ecb5e86037dc9069719aa29b2a5"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type1_pwr10dBm_bg10M_round1_merged_kpi.csv",
+    "rows": 1499,
+    "bytes": 434686,
+    "sha256": "0bfd039da6db9bd6ae7cfff1b5a011a24649569e05312525755212a6a0eba5a9"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type1_pwr10dBm_bg20M_round1_merged_kpi.csv",
+    "rows": 1498,
+    "bytes": 435261,
+    "sha256": "2dcdfdfc93b6659382edb3fbb89adbd816fb6374364696546570e2d520a399de"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type1_pwr10dBm_bg2M_round1_merged_kpi.csv",
+    "rows": 1497,
+    "bytes": 421366,
+    "sha256": "797a159990816cd38210c38bfc81c8efe2e7d4a99941f328663da27cd9d0e8a6"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type1_pwr10dBm_bg35M_round1_merged_kpi.csv",
+    "rows": 1498,
+    "bytes": 436837,
+    "sha256": "baffa9538dea3afad51293e729a835aebb0f5cb5e53b8ca6f0e24c93af21fa13"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type2_pwr10dBm_bg10M_round1_merged_kpi.csv",
+    "rows": 1502,
+    "bytes": 438791,
+    "sha256": "55c7157f71c61793b825eb48536cdfe6481a91b5bfdbcdad98960b2189624d96"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type2_pwr10dBm_bg20M_round1_merged_kpi.csv",
+    "rows": 1499,
+    "bytes": 442732,
+    "sha256": "8737055f99935f3da368a8ca62ccc45245ec013c9b552561cd3bfecd7aa342c4"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type2_pwr10dBm_bg2M_round1_merged_kpi.csv",
+    "rows": 1498,
+    "bytes": 427963,
+    "sha256": "e2b462ccbb47a4b337efe6c5cf1555fc2cc0e2b47855158ed1f571ed11c8753d"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type2_pwr10dBm_bg35M_round1_merged_kpi.csv",
+    "rows": 1499,
+    "bytes": 440148,
+    "sha256": "a7eeb5e43dcaa8c20c10fa8b2b14cc5e5b535acb0f267e293bc18e29cecbedb2"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type3_pwr10dBm_bg10M_round1_merged_kpi.csv",
+    "rows": 1502,
+    "bytes": 439570,
+    "sha256": "de4bda1cd904585bd87aab716e0b5fe7f019ef70d7c9b5f60bcec741c3ae95d8"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type3_pwr10dBm_bg20M_round1_merged_kpi.csv",
+    "rows": 1498,
+    "bytes": 441759,
+    "sha256": "16d5afaf30e58077662d0b6447e833bd9a6c1a28ae7019791aa9c2a86d92676c"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type3_pwr10dBm_bg2M_round1_merged_kpi.csv",
+    "rows": 1502,
+    "bytes": 427322,
+    "sha256": "0a6b796a027bcdcc57faea21e716d5cc8e5704d1259948be5a742539eda5b698"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type3_pwr10dBm_bg35M_round1_merged_kpi.csv",
+    "rows": 1498,
+    "bytes": 444282,
+    "sha256": "98f3e2927ce9488a1558070d9766efd3471bb782d8089d3dcbbef1b8be5d2c3b"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type4_pwr10dBm_bg10M_round1_merged_kpi.csv",
+    "rows": 1501,
+    "bytes": 439027,
+    "sha256": "28b6d2a97996306913d0e7fb3f9571ffd2e16834a3dea6d7d720f1f32ed83850"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type4_pwr10dBm_bg20M_round1_merged_kpi.csv",
+    "rows": 1502,
+    "bytes": 444122,
+    "sha256": "8538eed4193812da3a2907bb5c936a2bd21440177f89584ff04081d3081e68b9"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type4_pwr10dBm_bg2M_round1_merged_kpi.csv",
+    "rows": 1500,
+    "bytes": 425049,
+    "sha256": "6225846d91360a9a6c641702355232a90bea81dc8bac7953538d2dae662a3e38"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type4_pwr10dBm_bg35M_round1_merged_kpi.csv",
+    "rows": 1500,
+    "bytes": 433523,
+    "sha256": "82eb3b029a020e9be250411e97c0a9b6ae0229e8e9d7cda5514eef0544f6e5eb"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type5_pwr10dBm_bg10M_round1_merged_kpi.csv",
+    "rows": 1499,
+    "bytes": 425151,
+    "sha256": "1efce91c17cc8a3a7e77fa72bf3b16ba2c916982372befb50dab287b65e0ebcb"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type5_pwr10dBm_bg20M_round1_merged_kpi.csv",
+    "rows": 1498,
+    "bytes": 436480,
+    "sha256": "4d52b27d9f4203277f6f0747ebc3b15442587db5e0e48678f554af3a4ca02900"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type5_pwr10dBm_bg2M_round1_merged_kpi.csv",
+    "rows": 1501,
+    "bytes": 415157,
+    "sha256": "c4c829a54d24ac66967f7390fe0bf2473a28eed5319b6f981e21b2eec1489355"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type5_pwr10dBm_bg35M_round1_merged_kpi.csv",
+    "rows": 1499,
+    "bytes": 436015,
+    "sha256": "2f416aca562a1c51a69c7cd102dcc46247b12d9d6475ec662c7a0511feee6c28"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type6_pwr10dBm_bg10M_round1_merged_kpi.csv",
+    "rows": 1503,
+    "bytes": 423955,
+    "sha256": "61203fce21c3a40883479ca3048aa03be2e8dadb2aadd2de252636ad93e25d77"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type6_pwr10dBm_bg20M_round1_merged_kpi.csv",
+    "rows": 1502,
+    "bytes": 429666,
+    "sha256": "4f984c0d78a1fd03d8cefb7ebe17e6c40e59c2da0eeb4a7f29ce7456d2bdccf3"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type6_pwr10dBm_bg2M_round1_merged_kpi.csv",
+    "rows": 1502,
+    "bytes": 408022,
+    "sha256": "edc98adfd5688e6577b4ca06eb915c06f2034debced34248f1d4717ae9f6fa8a"
+  },
+  {
+    "dataset": "self_collected",
+    "filename": "exp_type6_pwr10dBm_bg35M_round1_merged_kpi.csv",
+    "rows": 1499,
+    "bytes": 426119,
+    "sha256": "c702c48eba5158778191f57dcbe55192cb287dfae9b178a6451bf6d81c783d6b"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "constant_jammer_gaussian_10db.csv",
+    "rows": 3920,
+    "bytes": 985704,
+    "sha256": "0d39ee39c20895f8db5d339e32ebedb9efd7b2826c5ef911334f09b5e182bf69"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "constant_jammer_gaussian_20db.csv",
+    "rows": 3927,
+    "bytes": 1057175,
+    "sha256": "02f0fdd5e84ebc9784f379298d1375aa703d6eca5f52915e05ca78d704831956"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "constant_jammer_gaussian_25db.csv",
+    "rows": 3918,
+    "bytes": 1055065,
+    "sha256": "21535391097ed3b8c06dd2c20944a060ec3922011e2589cbd646cdbb8d586135"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "constant_jammer_gaussian_dynamic_gain.csv",
+    "rows": 2857,
+    "bytes": 781736,
+    "sha256": "4810a66e8b2ea4fa10aec259fcfbb459d3b32df9f83ca3a71f69e8c9137d80ef"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "constant_jammer_pulse_20db.csv",
+    "rows": 1452,
+    "bytes": 349956,
+    "sha256": "186176afa67aad0b68de7884ccdbad0b1c5612e7e4801962e8a2886a49071793"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "constant_jammer_triangle_20db.csv",
+    "rows": 3096,
+    "bytes": 774034,
+    "sha256": "b7b34199e3ecbfc16c36fb655fd322f2678497b690b70c25b2471d4cd06554ae"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "data_benign_1.csv",
+    "rows": 15531,
+    "bytes": 4147389,
+    "sha256": "17321a3750134e58354975b395427d8dbe85401c311c38b8792078db05ffd30e"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "data_benign_2.csv",
+    "rows": 3009,
+    "bytes": 766389,
+    "sha256": "b969e32db6df7fada8aef37d3be9c002e6df4a25a6774b5a6d2724f9d3214ed1"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "data_benign_3.csv",
+    "rows": 3472,
+    "bytes": 850279,
+    "sha256": "f84d19ea9efe8a01c54ca829350766fe0ac3c0ef31c07905e5003070bd2a8856"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "data_benign_4.csv",
+    "rows": 7884,
+    "bytes": 1939938,
+    "sha256": "821cc05462fb26f1a6b2af517b6f06d2b24c060d53990d58fd3711e68249c647"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "random_jammer_cos_dynamic_gain.csv",
+    "rows": 3512,
+    "bytes": 843244,
+    "sha256": "cf1120cf1a3514be7d004616b242b3de1b321773e206f41a60b5e428586761c1"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "random_jammer_gaussian_NLOS.csv",
+    "rows": 3290,
+    "bytes": 824477,
+    "sha256": "e14307fa628c0051f8f83f4a78d997c73dccc0525f50cdc6829e4527e88342d9"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "random_jammer_pulse_dynamic_gain.csv",
+    "rows": 4272,
+    "bytes": 1029536,
+    "sha256": "288e7ccdb1d505fc83763c28813e65e949b4c2046a44c456812e640f64c48e16"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "random_jammer_saw_tooth_dynamic_gain.csv",
+    "rows": 7084,
+    "bytes": 1738984,
+    "sha256": "4a0bf6582ce8b06737030a174a1a2afb2916663b50643befe49552286bede7bf"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "random_jammer_triangle_dynamic_gain.csv",
+    "rows": 3400,
+    "bytes": 827579,
+    "sha256": "b84fdadf24b2b70fbd54a1061057fbdecae754e0e86d72a0244a25f92cd19e50"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "reactive_jammer_cos_NLOS.csv",
+    "rows": 3195,
+    "bytes": 797112,
+    "sha256": "f71f4f61ac2083ed9fcb2dfb515edc19ebaef8e74b3d4123d28b92d4eba3b0a5"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "reactive_jammer_gaussian_additional_end_devices.csv",
+    "rows": 3375,
+    "bytes": 869077,
+    "sha256": "8a156b73f937a041cb0db63cce6074526016395f50677e6d7854e3af6a0af1f3"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "reactive_jammer_gaussian_LOS.csv",
+    "rows": 7232,
+    "bytes": 1905118,
+    "sha256": "a0213b05acfe2c4534f8673c1bc6368aec899de51a8e0486045d98cb24f6ed55"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "reactive_jammer_square_NLOS.csv",
+    "rows": 4725,
+    "bytes": 1175441,
+    "sha256": "7356dcd4b882afcdd873ea66f965ebbd01b4a5618080fae7dbbc206e319d279c"
+  },
+  {
+    "dataset": "jamshield",
+    "filename": "reactive_jammer_triangle_NLOS.csv",
+    "rows": 3335,
+    "bytes": 838968,
+    "sha256": "0779322789da55bea9a9d757bcb884dba91dfe526b764e727231a06356b9153d"
+  }
+]
