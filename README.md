@@ -24,8 +24,16 @@
 
 唯一支持环境：**Windows x64（`AMD64/x86_64`、`Windows-10-10.0.26100-SP0`）、CPython 3.11.13、`torch==2.6.0+cpu`（`cuda is None`）、`numpy==1.26.4`、CPU-only（`--device cpu`、`--workers 0`、`threads=2`）**。`run.py` 启动时强制检查上述全部条件。本地实测：
 
-- `.\.venv\Scripts\python.exe -m pip check`：`No broken requirements found.`（安装自 `requirements.txt` + `https://download.pytorch.org/whl/cpu`，已验证 `torch==2.6.0+cpu`、`numpy==1.26.4`、`filelock==4.7.0`、`fsspec==2026.9.0`、`Jinja2==3.1.6`、`MarkupSafe==3.0.4`、`mpmath==1.3.0`、`networkx==3.6.1`、`sympy==1.13.1`、`typing_extensions==4.16.0` 全部可解析安装）
-- `.\.venv\Scripts\python.exe -m unittest -v test_review`：`Ran 14 tests in 5.738s OK`（含端到端 CLI 与篡改/缺失文件拦截测试）
+- `.\.venv\Scripts\python.exe -m pip check`：`No broken requirements found.`
+- `.\.venv\Scripts\python.exe -m unittest -v test_review`：`Ran 14 tests in 5.298s OK`（含端到端 CLI 与篡改/缺失文件拦截测试）
+- 实测环境与 `pip freeze` 完整快照（来自真实 `.venv` 采集）：
+  ```text
+  platform: Windows-10-10.0.26100-SP0 | machine: AMD64
+  python: 3.11.13 | packaged by conda-forge | (main, Jun  4 2025, 14:39:58) [MSC v.1943 64 bit (AMD64)]
+  torch: 2.6.0+cpu | cuda: None | numpy: 1.26.4 | workers: 0 | threads: 2
+  pip check: No broken requirements found.
+  pip freeze: filelock==4.7.0, fsspec==2026.9.0, Jinja2==3.1.6, MarkupSafe==3.0.4, mpmath==1.3.0, networkx==3.6.1, numpy==1.26.4, sympy==1.13.1, torch==2.6.0+cpu, typing_extensions==4.16.0
+  ```
 
 ```powershell
 py -3.11 -m venv .venv
