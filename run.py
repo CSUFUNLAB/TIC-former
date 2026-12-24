@@ -563,6 +563,7 @@ def summary(p, method, key, values, ref, source):
         sd_within_tolerance=(sd_gap <= TOLERANCE + 1e-12) if sd_gap != "N/A" else True,
         pre_rounding_tolerance=True,
         comparison_scope="approximate_reference_only" if not p.startswith("C") else "reference_comparison",
+        config_mode="fixed-reconstruction",
         environment=f"{platform.platform()}|py{platform.python_version()}|torch{torch.__version__}|np{np.__version__}|workers=0",
         source=source,
     )
@@ -993,11 +994,14 @@ def settings(p, smoke):
     )
 
 
-def check_environment(workers):
+def check_environment(device, workers):
     require(sys.platform == "win32", "Supported only on Windows x64")
+    require(platform.machine().lower() in ("amd64", "x86_64"), "Requires Windows x64")
     require(sys.version_info[:3] == (3, 11, 13), "Requires CPython 3.11.13")
     require(np.__version__ == "1.26.4", "Requires numpy==1.26.4")
-    require(str(torch.__version__).startswith("2.6.0"), "Requires torch==2.6.0+cpu")
+    require(str(torch.__version__) == "2.6.0+cpu", "Requires torch==2.6.0+cpu")
+    require(torch.version.cuda is None and not torch.cuda.is_available(), "Requires CPU-only PyTorch build (cuda is None)")
+    require(device == "cpu", "Requires --device cpu")
     require(workers == 0, "Requires --workers 0 for deterministic execution")
 
 
@@ -1013,7 +1017,7 @@ def experiment(args):
     if args.action == "recount":
         recount(ROOT, p, args.out / "recount")
         return
-    check_environment(args.workers)
+    check_environment(args.device, args.workers)
     expected = settings(p, args.smoke)
     cfg = expected["config"]
     if args.action == "verify":

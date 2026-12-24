@@ -45,20 +45,20 @@ py -3.11 -m venv .venv
 
 ## 运行命令与一键脚本
 
-`train`、`evaluate`、`verify` 必须使用相同的 `--out`（默认 `runs/`）。五个协议标准四步命令（将 `<协议>` 替换为 `A`、`B1`、`B2`、`C1`、`C2`，`<数据目录>` 替换为对应数据路径）：
+`train`、`evaluate`、`verify` 必须使用相同的 `--out`（默认 `runs/`），并统一使用虚拟环境解释器 `.\.venv\Scripts\python.exe` 执行（将 `<协议>` 替换为 `A`、`B1`、`B2`、`C1`、`C2`，`<数据目录>` 替换为对应数据路径）：
 
 ```powershell
-python run.py --list
-python run.py prepare <协议> --raw <数据目录> --out runs
-python run.py train <协议> --raw <数据目录> --out runs
-python run.py evaluate <协议> --raw <数据目录> --out runs
-python run.py verify <协议> --out runs
+.\.venv\Scripts\python.exe run.py --list
+.\.venv\Scripts\python.exe run.py prepare <协议> --raw <数据目录> --out runs
+.\.venv\Scripts\python.exe run.py train <协议> --raw <数据目录> --out runs
+.\.venv\Scripts\python.exe run.py evaluate <协议> --raw <数据目录> --out runs
+.\.venv\Scripts\python.exe run.py verify <协议> --out runs
 ```
 
 一键端到端执行（按顺序运行 `prepare` → `train` → `evaluate` → `verify`）：
 
 ```powershell
-python run.py all <协议> --raw <数据目录> --out runs
+.\.venv\Scripts\python.exe run.py all <协议> --raw <数据目录> --out runs
 ```
 
 ## 核验标准与输出结构
