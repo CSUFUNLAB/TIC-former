@@ -19,8 +19,8 @@
 
 唯一支持环境：**Windows x64（`AMD64/x86_64`、`Windows-10-10.0.26100-SP0`）、CPython 3.11.13、`torch==2.6.0+cpu`（`cuda is None`）、`numpy==1.26.4`、CPU-only（`--device cpu`、`--workers 0`、`threads=2`）**。`run.py` 启动时强制检查上述全部条件。本地实测：
 
-- `.\.venv\Scripts\python.exe -m pip check`：`No broken requirements found.`
-- `.\.venv\Scripts\python.exe -m unittest -v test_review`：`Ran 13 tests in 0.460s OK`
+- `.\.venv\Scripts\python.exe -m pip check`：`No broken requirements found.`（安装自 `requirements.txt` + `https://download.pytorch.org/whl/cpu`，已验证 `torch==2.6.0+cpu`、`numpy==1.26.4`、`filelock==4.7.0`、`fsspec==2026.9.0`、`Jinja2==3.1.6`、`MarkupSafe==3.0.4`、`mpmath==1.3.0`、`networkx==3.6.1`、`sympy==1.13.1`、`typing_extensions==4.16.0` 全部可解析安装）
+- `.\.venv\Scripts\python.exe -m unittest -v test_review`：`Ran 14 tests in 5.738s OK`（含端到端 CLI 与篡改/缺失文件拦截测试）
 
 ```powershell
 py -3.11 -m venv .venv
@@ -37,7 +37,7 @@ py -3.11 -m venv .venv
   git -c core.autocrlf=false clone https://github.com/panitsasi/JamShield-Dataset.git ..\JamShield-Dataset
   git -C ..\JamShield-Dataset -c core.autocrlf=false checkout --detach 6a44c02e5dafdefdfd628e1712335c95eb5c48b9
   ```
-- **自采数据（C1 / C2，28 个 `round1` KPI CSV）**：无公开许可，可向论文通讯作者 `tangfengxiao@csu.edu.cn` 发送主题 `Request: TIC-Former round1 merged KPI CSVs, DOI 10.1109/JSTSP.2026.3753099`（附姓名、单位、用途、保存方式与 `manifest.csv`）申请。7 类 × 4 负载（`bg2M/10M/20M/35M`，即 `LR-05/25/50/87`），去掉前 10 条预热后共 41,989 条原始记录、41,457 个窗口（窗长 10、步长 1，37 维特征）；`C1` 窗口数 26,421 / 6,431 / 8,101；`C2` 依次留出一档负载。CSV 表头须包含 `timestamp,label,bg_bw,round` 及 24 个基础 KPI 字段，样例如下：
+- **自采数据（C1 / C2，28 个 `round1` KPI CSV）**：无公开许可，**第三方独立复现标记为受限（需权利人书面授权）**。可向论文通讯作者 `tangfengxiao@csu.edu.cn` 发送主题 `Request: TIC-Former round1 merged KPI CSVs, DOI 10.1109/JSTSP.2026.3753099`（附姓名、单位、用途、保存方式与 `manifest.csv`）申请；获批后将 28 个文件放入同一目录，文件命名规则为 `exp_<label>_pwr10dBm_<load>_round1_merged_kpi.csv`（`<label>` ∈ `{clean,type1..type6}`，`<load>` ∈ `{bg2M,bg10M,bg20M,bg35M}`）。7 类 × 4 负载，去掉前 10 条预热后共 41,989 条原始记录、41,457 个窗口（窗长 10、步长 1，37 维特征）；`C1` 窗口数 26,421 / 6,431 / 8,101；`C2` 依次留出一档负载。CSV 表头须包含 `timestamp,label,bg_bw,round` 及 24 个基础 KPI 字段，样例如下：
   ```csv
   timestamp,label,bg_bw,round,rel_time,target_rssi_mean,target_rssi_std,target_iat_mean,target_iat_std,global_rssi_mean,global_rssi_std,target_rate_mean,target_rate_std,global_is_malformed_mean,global_is_malformed_std,target_retry_bit_mean,target_retry_bit_std,target_nav_duration_mean,target_nav_duration_std,target_pkt_count,global_nav_duration_mean,global_nav_duration_std,global_pkt_count,app_throughput_mbps,app_jitter_ms,app_lost_packets,app_total_packets,app_loss_percent
   1700000000.2,clean,10M,1,0.2,-42.5,1.2,0.004,0.001,-44.1,2.0,54.0,0.0,0.0,0.0,0.02,0.14,120.0,15.0,50,150.0,22.0,80,9.8,1.1,0,200,0.0
