@@ -217,6 +217,58 @@ class ReviewTests(unittest.TestCase):
 
         torch.testing.assert_close(step(), step(), rtol=0, atol=0)
 
+    def test_cli_end_to_end_and_tamper_detection(self):
+        import sys
+        import tempfile
+        from unittest import mock
+        import run as run_mod
+
+        fake_groups = [
+            ("data_benign_1.csv", 0, 0, 0, np.zeros((100, 37), dtype="f4")),
+            ("constant_jammer_gaussian_10db.csv", 0, 1, 0, np.ones((100, 37), dtype="f4")),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "runs"
+            raw_dir = Path(tmp) / "raw"
+            raw_dir.mkdir()
+            with mock.patch.object(run_mod, "check_environment", return_value=None), mock.patch.object(
+                run_mod, "tracks", return_value=(fake_groups, {"dummy.csv": "0" * 64})
+            ):
+                for action in ("train", "evaluate", "verify"):
+                    argv = ["run.py", action, "A", "--out", str(out_dir), "--smoke"]
+                    if action != "verify":
+                        argv.extend(["--raw", str(raw_dir)])
+                    with mock.patch.object(sys, "argv", argv):
+                        run_mod.main()
+
+            run_dir = out_dir / "smoke" / "A"
+            self.assertTrue((run_dir / "scores.csv").is_file())
+            self.assertTrue((run_dir / "folds.csv").is_file())
+            self.assertTrue((run_dir / "artifact_manifest.sha256").is_file())
+            leaf = run_dir / "42" / "all"
+            self.assertTrue((leaf / "run.json").is_file())
+            self.assertTrue((leaf / "train_metrics.json").is_file())
+            self.assertTrue((leaf / "evaluate_metrics.json").is_file())
+
+            # Tampering history.csv must be detected by verify.
+            hist = leaf / "history.csv"
+            orig_hist = hist.read_text(encoding="utf-8")
+            hist.write_text(orig_hist + "\n", encoding="utf-8")
+            with mock.patch.object(run_mod, "check_environment", return_value=None), mock.patch.object(
+                sys, "argv", ["run.py", "verify", "A", "--out", str(out_dir), "--smoke"]
+            ):
+                with self.assertRaises(ValueError):
+                    run_mod.main()
+            hist.write_text(orig_hist, encoding="utf-8")
+
+            # Missing predictions.npz must be detected by verify.
+            (leaf / "predictions.npz").unlink()
+            with mock.patch.object(run_mod, "check_environment", return_value=None), mock.patch.object(
+                sys, "argv", ["run.py", "verify", "A", "--out", str(out_dir), "--smoke"]
+            ):
+                with self.assertRaises(FileNotFoundError):
+                    run_mod.main()
+
 
 if __name__ == "__main__":
     unittest.main()
