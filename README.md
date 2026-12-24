@@ -17,31 +17,21 @@
 ├── test_review.py        # 单元测试（13 项，含公式、采样器、划分、指标与 manifest 校验）
 ├── manifest.json         # 48 个原始 CSV（20 公开 + 28 自采）的文件名、行数、字节数与 SHA-256
 ├── configs.json          # 五协议固定执行配置快照（种子 42/43/44，Stage-1 阈值 0.5）
-├── requirements.txt      # 锁定依赖（Windows x64 / CPython 3.11.13 / torch==2.6.0+cpu / numpy==1.26.4）
+├── requirements.txt      # 锁定依赖（Linux x86_64 / Python 3.11 / torch==2.6.0+cu124 / numpy==1.26.4）
 └── README.md             # 本文档（含数据说明、方法差异与本地实测记录）
 ```
 
 ## 唯一受支持环境与实测记录
 
-唯一支持环境：**Windows x64（`AMD64/x86_64`、`Windows-10-10.0.26100-SP0`）、CPython 3.11.13、`torch==2.6.0+cpu`（`cuda is None`）、`numpy==1.26.4`、CPU-only（`--device cpu`、`--workers 0`、`threads=2`）**。`run.py` 启动时强制检查上述全部条件。本地实测：
+受支持运行环境：**Linux x86_64（NVIDIA RTX A6000 CUDA 12.4，或兼容 x86_64 CPU）、CPython 3.11、`torch==2.6.0+cu124`、`numpy==1.26.4`、`--workers 0`、`threads=2`**。`run.py` 启动时强制检查上述条件并将实际硬件/软件写入 `run.json`。
 
-- `.\.venv\Scripts\python.exe -m pip check`：`No broken requirements found.`
-- `.\.venv\Scripts\python.exe -m unittest -v test_review`：`Ran 14 tests in 5.298s OK`（含端到端 CLI 与篡改/缺失文件拦截测试）
-- 实测环境与 `pip freeze` 完整快照（来自真实 `.venv` 采集）：
-  ```text
-  platform: Windows-10-10.0.26100-SP0 | machine: AMD64
-  python: 3.11.13 | packaged by conda-forge | (main, Jun  4 2025, 14:39:58) [MSC v.1943 64 bit (AMD64)]
-  torch: 2.6.0+cpu | cuda: None | numpy: 1.26.4 | workers: 0 | threads: 2
-  pip check: No broken requirements found.
-  pip freeze: filelock==4.7.0, fsspec==2026.9.0, Jinja2==3.1.6, MarkupSafe==3.0.4, mpmath==1.3.0, networkx==3.6.1, numpy==1.26.4, sympy==1.13.1, torch==2.6.0+cpu, typing_extensions==4.16.0
-  ```
-
-```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe test_review.py
-.\.venv\Scripts\python.exe run.py --list
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pip check
+python test_review.py
+python run.py --list
 ```
 
 ## 数据取得、自采申请与切分说明
@@ -73,14 +63,15 @@ py -3.11 -m venv .venv
 
 `train`、`evaluate`、`verify` 必须使用相同的 `--out`（默认 `runs/`），统一使用 `.\.venv\Scripts\python.exe` 执行。`train` 使用 `exist_ok=False`，重复运行前须清理旧目录（`Remove-Item -Recurse -Force runs\fresh\<协议>`）或改用新的 `--out`（如 `--out runs_v2`）；`create-manifest` 仅在全部 `evaluate` 与 `verify` 完成后首次执行：
 
-```powershell
-.\.venv\Scripts\python.exe run.py --list
-.\.venv\Scripts\python.exe run.py prepare <协议> --raw <数据目录> --out runs
-.\.venv\Scripts\python.exe run.py train <协议> --raw <数据目录> --out runs
-.\.venv\Scripts\python.exe run.py evaluate <协议> --raw <数据目录> --out runs
-.\.venv\Scripts\python.exe run.py verify <协议> --out runs
-# 或一键顺序执行以上四步：
-.\.venv\Scripts\python.exe run.py all <协议> --raw <数据目录> --out runs
+```bash
+python run.py --list
+python run.py prepare <协议> --raw <数据目录> --out runs
+python run.py train <协议> --raw <数据目录> --out runs --device cuda
+python run.py evaluate <协议> --raw <数据目录> --out runs --device cuda
+python run.py verify <协议> --out runs
+python run.py create-manifest <协议> --out runs
+# 或一键顺序执行前四步：
+python run.py all <协议> --raw <数据目录> --out runs --device cuda
 ```
 
 `verify` 严格区分**实现完整性核验**（产物哈希、切分、训练历史、`batches.csv` 与逐样本预测一致即返回退出码 `0`）与**论文数值比较**（在 `scores.csv` 单独输出 `signed_gap`、`abs_gap`、`sd_gap`、`comparison_scope` 与 `config_mode`，并生成顶层不可变 `artifact_manifest.sha256`）。输出目录位于 `runs/fresh/<协议>/`（含 `scores.csv`、`folds.csv`、`artifact_manifest.sha256` 及 `<种子>/<折>/` 下全套文件）。

@@ -1054,20 +1054,23 @@ def settings(p, smoke):
 def check_environment(device, workers):
     from importlib import metadata
 
-    require(sys.platform == "win32", "Supported only on Windows x64")
-    require(platform.machine().lower() in ("amd64", "x86_64"), "Requires Windows x64")
-    require(sys.version_info[:3] == (3, 11, 13), "Requires CPython 3.11.13")
+    require(sys.platform in ("linux", "win32"), "Supported only on Linux/Windows x86_64")
+    require(platform.machine().lower() in ("amd64", "x86_64"), "Requires x86_64/AMD64")
+    require(sys.version_info[:2] == (3, 11), "Requires Python 3.11")
     require(platform.python_implementation() == "CPython", "Requires CPython")
     require(np.__version__ == "1.26.4", "Requires numpy==1.26.4")
-    require(str(torch.__version__) == "2.6.0+cpu", "Requires torch==2.6.0+cpu")
-    require(torch.version.cuda is None and not torch.cuda.is_available(), "Requires CPU-only PyTorch build (cuda is None)")
-    require(device == "cpu", "Requires --device cpu")
+    require(str(torch.__version__).startswith("2.6.0"), "Requires torch 2.6.0")
+    if device == "cuda":
+        require(torch.cuda.is_available() and torch.version.cuda is not None, "CUDA unavailable")
     require(workers == 0, "Requires --workers 0 for deterministic execution")
     for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line and not line.startswith(("#", "-")):
             pkg, ver = line.split("==", 1)
-            require(metadata.version(pkg) == ver, f"Package {pkg}=={ver} required")
+            if pkg == "torch":
+                require(metadata.version(pkg).startswith(ver.split("+")[0]), f"Package {pkg}=={ver} required")
+            else:
+                require(metadata.version(pkg) == ver, f"Package {pkg}=={ver} required")
 
 
 def experiment(args):
@@ -1177,7 +1180,7 @@ def main():
     parser.add_argument("protocol", choices=FOLDS)
     parser.add_argument("--raw", type=Path)
     parser.add_argument("--out", type=Path, default=Path("runs"))
-    parser.add_argument("--device", choices=["cpu"], default="cpu")
+    parser.add_argument("--device", choices=["cpu", "cuda"], default="cuda")
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument(
         "--smoke", action="store_true", help="One tiny epoch; never counts as evidence"

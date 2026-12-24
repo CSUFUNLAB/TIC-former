@@ -235,7 +235,7 @@ class ReviewTests(unittest.TestCase):
                 run_mod, "tracks", return_value=(fake_groups, {"dummy.csv": "0" * 64})
             ):
                 for action in ("train", "evaluate", "verify", "create-manifest"):
-                    argv = ["run.py", action, "A", "--out", str(out_dir), "--smoke"]
+                    argv = ["run.py", action, "A", "--out", str(out_dir), "--device", "cpu", "--smoke"]
                     if action in ("train", "evaluate"):
                         argv.extend(["--raw", str(raw_dir)])
                     with mock.patch.object(sys, "argv", argv):
