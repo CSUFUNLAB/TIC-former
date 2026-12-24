@@ -286,8 +286,8 @@ class ReviewTests(unittest.TestCase):
         infer_only = sum(
             p.numel() for n, p in model.named_parameters() if not n.startswith("discriminators.")
         )
-        self.assertGreater(total, 0)
-        self.assertGreater(total, infer_only)
+        self.assertEqual(total, 505618)
+        self.assertEqual(infer_only, 470538)
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@
 > 3. **自采数据公开发布（第 4 条）**：`C1`/`C2` 全部 28 个 `round1` KPI CSV 已通过本仓库 [Release v1.0-data](https://github.com/CSUFUNLAB/TIC-former/releases/tag/v1.0-data) 公开发布（`data_access=public_release_v1.0-data`），支持第三方直接下载并按 `manifest.json` 核验。
 > 4. **仅限单模型（第 5 条）**：`model_scope=TIC-Former single model only (no baseline retraining)`，不含任何基线模型训练与“相对最强基线提升”比较复核；**亦不含论文表 VIII 的 GPU 推理延迟（RTX 5070 Ti `3.082 ms`）与 FLOPs（`0.4679 G`）复核**（本包锁定为 CPU-only）。
 > 5. **完整性与数值分离（第 6 条）**：`verify` 返回 `0` 仅表示 `integrity_status=passed`（内部哈希与预测一致性通过），不表述为“论文复现通过”；与参考值的差异单独以 `signed_gap`、`abs_gap`、`sd_gap` 报告。
-> 6. **参数量与文件名元数据说明**：本版 `C1/C2` 重构模型含判别器共约 `0.506M` 参数（推理分支不含判别器约 `0.470M`，详见 `test_parameter_count_breakdown`），与表 VIII `0.2723M` 存在结构/维度差异；自采文件名中的 `pwr10dBm` 为采集目标链路配置标签（论文中干扰机发射功率固定为 `-15 dBm`），`run.py` 不将该文件名标签作为输入特征。
+> 6. **参数量与文件名元数据说明**：本版 `C1/C2` 重构模型含判别器精确为 `505,618`（`0.5056M`）参数、推理分支不含判别器精确为 `470,538`（`0.4705M`）参数（已在 `test_parameter_count_breakdown` 精确断言），与论文表 VIII `0.2723M` 存在实现结构差异，不引用论文表 VIII 复杂度与延迟数值；自采文件名中的 `pwr10dBm` 为采集目标链路配置标签（论文中干扰机发射功率固定为 `-15 dBm`），`run.py` 不将该文件名标签作为输入特征。
 
 ## 目录结构（共 6 个核心文件）
 
