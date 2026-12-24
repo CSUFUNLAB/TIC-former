@@ -220,6 +220,7 @@ class ReviewTests(unittest.TestCase):
     def test_cli_end_to_end_and_tamper_detection(self):
         import sys
         import tempfile
+        from pathlib import Path
         from unittest import mock
         import run as run_mod
 
