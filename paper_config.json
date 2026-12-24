@@ -1,0 +1,22 @@
+{
+  "doi": "10.1109/JSTSP.2026.3753099",
+  "source": "final_latex_minimal/main.tex:917-932,950",
+  "source_sha256": "2c4d4bf25d887cf7ecc951c490b5d2054500b2c3db4ddf756efc98087e461619",
+  "scope": "Reported search space, not per-fold selected parameters",
+  "optimizer": "AdamW",
+  "early_stopping": "source validation macro-F1",
+  "grl_warmup": "optional",
+  "independent_seeds": 3,
+  "fixed": {"wd": 0.001, "bg": 1.0},
+  "choices": {"heads": [4, 8], "layers": [2, 3]},
+  "ranges": {
+    "width": [128, 160],
+    "ff": [256, 640],
+    "dropout": [0.10, 0.15],
+    "lr": [0.0001, 0.0002],
+    "epochs": [60, 100],
+    "con": [0.05, 0.10],
+    "aux": [0.2, 1.0],
+    "grl": [0.05, 0.10]
+  }
+}

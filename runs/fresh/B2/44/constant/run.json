@@ -1,0 +1,58 @@
+{
+  "seed": 44,
+  "fold": "constant",
+  "settings": {
+    "config": {
+      "width": 128,
+      "heads": 4,
+      "layers": 2,
+      "ff": 256,
+      "dropout": 0.1,
+      "lr": 0.0002,
+      "wd": 0.001,
+      "epochs": 60,
+      "patience": 10,
+      "batch": 64,
+      "beta": 1.0,
+      "temperature": 0.07,
+      "aux": 0.2,
+      "grl": 0.1,
+      "con": 0.05,
+      "bg": 1.0,
+      "protocol": "B2",
+      "threshold": 0.5,
+      "domain_axis": "jammer_family",
+      "smoke": false,
+      "sampler": "domain_class_balanced"
+    },
+    "snapshot": "static-v3",
+    "config_sha256": "f4ba2b65494b023a8bcbaee13e7f6e71b5bf452327be96d43df94235885d723d",
+    "requirements_sha256": "19a6f92c7343cab41339add0693df827a9964ca5b9338c5d873944cd81092763",
+    "manifest_sha256": "73ad52d5a210adb72652be62011116aa7d9558def7df2b73abee8b191a2f4c8c",
+    "implementation_sha256": "b0b4100f853b73d4da6ae2b8851d80edbd972e22ee0d27a074eb7a7309324e9d"
+  },
+  "workers": 0,
+  "environment": {
+    "python": "3.11.13 | packaged by conda-forge | (main, Jun  4 2025, 14:39:58) [MSC v.1943 64 bit (AMD64)]",
+    "numpy": "1.26.4",
+    "torch": "2.6.0+cpu",
+    "platform": "Windows-10-10.0.26100-SP0",
+    "device": "cpu",
+    "cuda": null,
+    "cudnn": null,
+    "threads": 2,
+    "gpu": null,
+    "deterministic": true
+  },
+  "best_epoch": 60,
+  "val_macro_F1": 0.9774365610815063,
+  "source_domains": [
+    1,
+    2
+  ],
+  "best.npz": "3abc2137d4c7a4c57b588161b8e7fa4f4e6c37d822c385b26f00aea8bc22ea45",
+  "split.json": "3a0cd3018d5cdaafbeda8d5bd364f234f7c1343a5a6ea8508e0a1d5fe48d6004",
+  "history.csv": "aa1235e6adacf61fcdfa26bd12993d1a16b881b06a348456df1a2ece8b533129",
+  "batches.csv": "6958f5d208683da8f0e63c1e6339e3d875da8a5ccb435e4128233bdb8a937e38",
+  "predictions.npz": "557a1ba125968a930f14c6e708c0414d55b1eeb72fc8bc2497d15c19a42d5ecf"
+}
