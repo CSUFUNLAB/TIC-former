@@ -16,7 +16,7 @@
 
 - **A（表 V）**：服务器训练，干扰正类 F1。A 目录保留运行时快照，其他协议不使用这个目录的入口。
 - **B1、B2（表 VI）**：历史紧凑训练，分别为跨场景正类 F1、跨干扰族二类 Macro-F1。7 折、3 折，先在种子内等权平均。沿用历史窗口化和良性划分，不与新版时间切分混用。未启用域对抗与跨域对比损失。
-- **C1、C2（表 II、IV）**：分别开展全负载训练和跨负载泛化实验，均采用七类 E2E Macro-F1 评估。[实验设置](events/README.md)
+- **C1、C2（表 II、IV）**：分别开展全负载训练和跨负载泛化实验，均采用七类 E2E Macro-F1 评估。
 
 A、B1、B2、C1 报告三个种子的均值；C2 报告[第一组集成](reports/C2_groups.csv)的四折均值。已有留出结果曾用于版本比较，不能当作新的盲测。
 
@@ -32,7 +32,10 @@ python verify_reports.py
 
 ## 从数据运行
 
-以下各节均从仓库根目录开始，分别使用独立环境和全新输出目录。公开数据为 [JamShield 固定快照](https://github.com/panitsasi/JamShield-Dataset/tree/6a44c02e5dafdefdfd628e1712335c95eb5c48b9/data)，将 RAW 换为只包含 20 个原始 CSV 的绝对路径，保留原始字节。自采数据、缓存、权重及逐样本预测不在仓库内。
+每个命令块均从仓库根目录开始，使用独立环境和全新输出目录。第三方许可见 [B/THIRD_PARTY.md](B/THIRD_PARTY.md) 与 [events/licenses](events/licenses)。
+
+- A、B1、B2：[JamShield 固定快照](https://github.com/panitsasi/JamShield-Dataset/tree/6a44c02e5dafdefdfd628e1712335c95eb5c48b9/data)。将 RAW 换为仅含 20 个原始 CSV 的绝对路径。
+- C1、C2：[下载 Round1 KPI 数据集（28 个 CSV）](https://github.com/CSUFUNLAB/TIC-former/releases/tag/v1.0-data)，可对照[文件清单](A/manifest.csv)核验。以下命令读取基于 KPI 和抓包统计生成的事件缓存，发布包不含缓存。C1 需要 `events/local_data/v21/C1/all/`，C2 需要 `events/local_data/` 下的 `c2_v11`、`c2_v15`、`c2_v16`、`c2_v17`。
 
 ### A
 
@@ -64,8 +67,6 @@ python experiments/public/verify.py B2 results/B2
 
 ### C1 和 C2
 
-先阅读[事件数据要求及依赖](events/README.md)。除 28 个自采 KPI 文件外还需要授权事件缓存，不能仅靠 KPI 文件从头生成。可通过论文通讯作者申请，说明用途、所需版本及保管方式，取得授权后再使用。C1 使用历史 CPU 训练环境，C2 使用独立 Python 3.10 环境。
-
 ```bash
 cd events
 python c2_baselines.py --input events-c1 --tic-variant both --workers 3 --threads 1 --methods tic --seeds 42 43 44 --runs fit/c1_v21
@@ -77,6 +78,4 @@ cd events
 python -m pip install -r requirements-events.txt
 python fit_v22.py fit/c2_v22
 ```
-
-C1 查看 fit/c1_v21/scores.csv。C2 查看 fit/c2_v22/results/by_group.csv 的第 1 组及 scores.csv 的全组均值。第三方许可见 [B/THIRD_PARTY.md](B/THIRD_PARTY.md) 与 [events/licenses](events/licenses)。
 
