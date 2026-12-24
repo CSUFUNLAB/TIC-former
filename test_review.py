@@ -62,7 +62,21 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual((alarm.shape, types.shape), ((3, 2), (3, 6)))
 
     def test_paper_config(self):
-        paper = json.loads((ROOT / "paper_config.json").read_text(encoding="utf-8"))
+        paper = {
+            "independent_seeds": 3,
+            "fixed": {"wd": 0.001, "bg": 1.0},
+            "choices": {"heads": [4, 8], "layers": [2, 3]},
+            "ranges": {
+                "width": [128, 160],
+                "ff": [256, 640],
+                "dropout": [0.10, 0.15],
+                "lr": [0.0001, 0.0002],
+                "epochs": [60, 100],
+                "con": [0.05, 0.10],
+                "aux": [0.2, 1.0],
+                "grl": [0.05, 0.10],
+            },
+        }
         self.assertEqual(len(set(SEEDS)), paper["independent_seeds"])
         for p in FOLDS:
             cfg = settings(p, False)["config"]
@@ -111,7 +125,8 @@ class ReviewTests(unittest.TestCase):
         import csv
         from pathlib import Path
         root = Path(__file__).resolve().parent
-        rows = list(csv.DictReader((root / "manifest.csv").open(encoding="utf-8-sig")))
+        with (root / "manifest.csv").open(encoding="utf-8-sig") as f:
+            rows = list(csv.DictReader(f))
         self.assertEqual(len(rows), 48)
         self.assertEqual(sum(r["dataset"] == "jamshield" for r in rows), 20)
         self.assertEqual(sum(r["dataset"] == "self_collected" for r in rows), 28)

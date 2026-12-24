@@ -2,50 +2,56 @@
 
 [TIC-Former](https://doi.org/10.1109/JSTSP.2026.3753099)（IEEE JSTSP）用于背景流量负载变化下的跨层无线干扰识别。
 
-> **定位声明（独立近似重实现 / 替代实验）**：本仓库为依据论文终稿公式重建的可核验实现，**不宣称等价复现表 II、IV、V、VI 原表结果**（原论文逐折选参日志及 `A`/`B1`/`B2` 原始公开划分未找回；`A`/`B1`/`B2` 使用重构时间切分与代理域，不含全表基线重训）。
+> **定位声明（独立近似重实现 / 固定配置替代实验）**：本仓库为依据论文终稿公式（9）–（27）重建的可核验实现，**不宣称等价复现表 II、IV、V、VI 原表**（原论文逐折选参日志及 `A`/`B1`/`B2` 原始公开划分未找回；`configs.json` 使用固定配置 `128/4/2/256`、`epochs=60`、`config_mode=fixed-reconstruction`）。`A` 标注为 `TIC-Former (non-equivalent split)`，`B1`/`B2` 标注为 `TIC-Former (positive-class-only proxy objective)`，不含全表基线重训。
 
-## 目录结构
+## 目录结构（共 6 个核心文件）
 
 ```text
 ├── run.py                # 统一入口：prepare / train / evaluate / verify / all / recount
-├── test_review.py        # 单元测试（12 项）
-├── configs.json          # 五协议固定配置（128/4/2/256、60轮、种子42/43/44）
-├── paper_config.json     # 论文第 V-B 节搜索范围
-├── manifest.csv          # 48 个原始 CSV 的文件名、行数、字节数与 SHA-256
-├── features.csv          # 两套 37 维 KPI 字段与变量重排顺序
-├── source_manifest.csv   # 源码与文档 SHA-256 清单
-├── requirements.txt      # 锁定依赖（Windows x64 / CPython 3.11.13 / CPU-only）
-├── DATA.md               # 数据取得、自采申请流程、CSV 样例与逐折窗口数
-├── METHOD.md             # 公式对照、终稿差异与统计口径
-└── CHECKS.md             # 本地 pip check、单元测试与短测记录
+├── test_review.py        # 单元测试（13 项，含公式、采样器、划分、指标与 manifest 校验）
+├── manifest.csv          # 48 个原始 CSV（20 公开 + 28 自采）的文件名、行数、字节数与 SHA-256
+├── configs.json          # 五协议固定执行配置快照（种子 42/43/44，Stage-1 阈值 0.5）
+├── requirements.txt      # 锁定依赖（Windows x64 / CPython 3.11.13 / torch==2.6.0+cpu / numpy==1.26.4）
+└── README.md             # 本文档（含数据说明、方法差异与本地实测记录）
 ```
 
 ## 唯一受支持环境与实测记录
 
-唯一支持环境：**Windows x64（`Windows-10-10.0.26100-SP0`）、CPython 3.11.13、PyTorch 2.6.0+cpu、NumPy 1.26.4、CPU-only（`--device cpu`，`threads=2`，不支持 CUDA）**。本地实测：
+唯一支持环境：**Windows x64（`AMD64/x86_64`、`Windows-10-10.0.26100-SP0`）、CPython 3.11.13、`torch==2.6.0+cpu`（`cuda is None`）、`numpy==1.26.4`、CPU-only（`--device cpu`、`--workers 0`、`threads=2`）**。`run.py` 启动时强制检查上述全部条件。本地实测：
 
-- `pip check`：`No broken requirements found.`
-- `python -m unittest -v test_review`：`Ran 12 tests in 0.182s OK`
+- `.\.venv\Scripts\python.exe -m pip check`：`No broken requirements found.`
+- `.\.venv\Scripts\python.exe -m unittest -v test_review`：`Ran 13 tests in 0.460s OK`
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe test_review.py
+.\.venv\Scripts\python.exe run.py --list
 ```
 
-## 数据取得与自采申请
+## 数据取得、自采申请与切分说明
 
-- **公开数据（A / B1 / B2，20 个 CSV）**：
+- **公开数据（A / B1 / B2，20 个 CSV）**：取自 [JamShield-Dataset](https://github.com/panitsasi/JamShield-Dataset/tree/6a44c02e5dafdefdfd628e1712335c95eb5c48b9/data) 固定提交 `6a44c02e5dafdefdfd628e1712335c95eb5c48b9` 的 `data/`（4 个 benign + 16 个 jammer CSV）。按 `station` 分组、`sample` 排序，37 维特征，窗口长 10、步长 5。`A` 与良性组按约 56%/14%/30% 切分；`B1`/`B2` 留出干扰场景/族，其余干扰 80%/20% 切分；仅源训练干扰样本分配代理域标签（良性为 `-1`）。
   ```powershell
   git -c core.autocrlf=false clone https://github.com/panitsasi/JamShield-Dataset.git ..\JamShield-Dataset
   git -C ..\JamShield-Dataset -c core.autocrlf=false checkout --detach 6a44c02e5dafdefdfd628e1712335c95eb5c48b9
   ```
-- **自采数据（C1 / C2，28 个 `round1` KPI CSV）**：无公开许可，按 [DATA.md](DATA.md) 向 `tangfengxiao@csu.edu.cn` 发送申请（附机构、用途、存储方式与 `manifest.csv`）。`run.py` 按协议所属数据集分别校验公开 20 个或自采 28 个 CSV 的行数与 SHA-256（`test_review.py` 校验 `manifest.csv` 全部 48 条记录）。
+- **自采数据（C1 / C2，28 个 `round1` KPI CSV）**：无公开许可，可向论文通讯作者 `tangfengxiao@csu.edu.cn` 发送主题 `Request: TIC-Former round1 merged KPI CSVs, DOI 10.1109/JSTSP.2026.3753099`（附姓名、单位、用途、保存方式与 `manifest.csv`）申请。7 类 × 4 负载（`bg2M/10M/20M/35M`，即 `LR-05/25/50/87`），去掉前 10 条预热后共 41,989 条原始记录、41,457 个窗口（窗长 10、步长 1，37 维特征）；`C1` 窗口数 26,421 / 6,431 / 8,101；`C2` 依次留出一档负载。CSV 表头须包含 `timestamp,label,bg_bw,round` 及 24 个基础 KPI 字段，样例如下：
+  ```csv
+  timestamp,label,bg_bw,round,rel_time,target_rssi_mean,target_rssi_std,target_iat_mean,target_iat_std,global_rssi_mean,global_rssi_std,target_rate_mean,target_rate_std,global_is_malformed_mean,global_is_malformed_std,target_retry_bit_mean,target_retry_bit_std,target_nav_duration_mean,target_nav_duration_std,target_pkt_count,global_nav_duration_mean,global_nav_duration_std,global_pkt_count,app_throughput_mbps,app_jitter_ms,app_lost_packets,app_total_packets,app_loss_percent
+  1700000000.2,clean,10M,1,0.2,-42.5,1.2,0.004,0.001,-44.1,2.0,54.0,0.0,0.0,0.0,0.02,0.14,120.0,15.0,50,150.0,22.0,80,9.8,1.1,0,200,0.0
+  ```
+- **清单核验**：`run.py` 按协议所属数据集分别校验公开 20 个或自采 28 个 CSV 的行数与 SHA-256（`test_review.py` 校验 `manifest.csv` 全部 48 条记录）。所有协议先切分后窗口化，仅从训练窗口估计标准化统计量。
 
-## 运行命令与一键脚本
+## 方法实现与终稿差异摘要
 
-`train`、`evaluate`、`verify` 必须使用相同的 `--out`（默认 `runs/`），并统一使用虚拟环境解释器 `.\.venv\Scripts\python.exe` 执行（将 `<协议>` 替换为 `A`、`B1`、`B2`、`C1`、`C2`，`<数据目录>` 替换为对应数据路径）：
+- `run.py` 实现 `MCDA`（公式 9–17、25）、`DualBlock` 与方向掩码（公式 18–22）、门控融合（公式 23–24）、`GRL` 条件域判别（公式 26）、跨负载/跨域监督对比（公式 27）及 `DomainBalancedSampler`。
+- **有意差异说明**：`ORDER_SELF` 将 `rel_time` 置于索引 0（最低位），使 PHY/MAC/APP 变量均可关注时间上下文并保持 PHY→MAC→APP 单向掩码；本版使用固定配置（无 GRL warmup），`A`/`B1`/`B2` 为重构切分与正类代理域，不作原表等价复现依据。
+
+## 运行命令与输出结构
+
+`train`、`evaluate`、`verify` 必须使用相同的 `--out`（默认 `runs/`），统一使用 `.\.venv\Scripts\python.exe` 执行：
 
 ```powershell
 .\.venv\Scripts\python.exe run.py --list
@@ -53,21 +59,13 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe run.py train <协议> --raw <数据目录> --out runs
 .\.venv\Scripts\python.exe run.py evaluate <协议> --raw <数据目录> --out runs
 .\.venv\Scripts\python.exe run.py verify <协议> --out runs
-```
-
-一键端到端执行（按顺序运行 `prepare` → `train` → `evaluate` → `verify`）：
-
-```powershell
+# 或一键顺序执行以上四步：
 .\.venv\Scripts\python.exe run.py all <协议> --raw <数据目录> --out runs
 ```
 
-## 核验标准与输出结构
+`verify` 严格区分**实现完整性核验**（产物哈希、切分、训练历史、`batches.csv` 与逐样本预测一致即返回退出码 `0`）与**论文数值比较**（在 `scores.csv` 单独输出 `signed_gap`、`abs_gap`、`sd_gap`、`comparison_scope` 与 `config_mode`，并生成顶层不可变 `artifact_manifest.sha256`）。输出目录位于 `runs/fresh/<协议>/`（含 `scores.csv`、`folds.csv`、`artifact_manifest.sha256` 及 `<种子>/<折>/` 下全套文件）。
 
-`verify` 严格区分**实现完整性核验**与**论文数值比较**：产物哈希、切分、训练历史与逐样本预测一致即通过（返回退出码 `0`），同时在 `scores.csv` 中输出与论文参考值的精确差值（`signed_gap`、`abs_gap`、`sd_gap`），不以 `0.02` 容差作为等价复现通过条件。输出位于 `runs/fresh/<协议>/`：
+## 本地实测运行记录（非 smoke）
 
-```text
-runs/fresh/<协议>/
-├── scores.csv                 # mean、sample_sd、paper、paper_sd、signed_gap、abs_gap、sd_gap、exact_match、within_tolerance、sd_within_tolerance
-├── folds.csv                  # 逐折指标、样本数与混淆矩阵
-└── <种子>/<折>/               # run.json、split.json、history.csv、batches.csv、best.npz、predictions.npz、train_metrics.json、evaluate_metrics.json
-```
+- **协议 A（全部 3 种子，`prepare`/`train`/`evaluate`/`verify` 退出码均为 `0`）**：`positive_F1 = 0.971751 ± 0.002286`（`seed42=0.969176`、`seed43=0.973542`、`seed44=0.972535`，`signed_gap=-0.005249`），`accuracy = 0.962214 ± 0.003339`，`precision = 0.979424 ± 0.009931`，`recall = 0.964276 ± 0.005447`，`FAR = 0.042042 ± 0.020836`，`FNR = 0.035724 ± 0.005447`。
+- **协议 B2（全部 3 折 × 3 种子训练完成）**：`binary_macro_F1 = 0.867370 ± 0.014242`（`signed_gap=-0.086630`），`FAR = 0.045233 ± 0.015359`，`FNR = 0.153854 ± 0.023426`。
