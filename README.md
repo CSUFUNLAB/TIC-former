@@ -54,6 +54,7 @@ py -3.11 -m venv .venv
 - **自采数据（C1 / C2，28 个 `round1` KPI CSV）**：已随本仓库 [Release v1.0-data](https://github.com/CSUFUNLAB/TIC-former/releases/tag/v1.0-data) 公开发布（`TIC-former-round1-data.zip`，`4,173,432` 字节，SHA-256：`29a94eb5a09267a594348a19d9fed2773ba84f9aa626e3baddd53d03f9cb430b`）。可直接下载并解压：
   ```powershell
   Invoke-WebRequest -Uri "https://github.com/CSUFUNLAB/TIC-former/releases/download/v1.0-data/TIC-former-round1-data.zip" -OutFile "..\TIC-former-round1-data.zip"
+  if ((Get-FileHash "..\TIC-former-round1-data.zip" -Algorithm SHA256).Hash.ToLower() -ne "29a94eb5a09267a594348a19d9fed2773ba84f9aa626e3baddd53d03f9cb430b") { throw "ZIP SHA256 mismatch" }
   Expand-Archive -Path "..\TIC-former-round1-data.zip" -DestinationPath "..\round1_data" -Force
   ```
   7 类 × 4 负载，去掉前 10 条预热后共 41,989 条原始记录、41,457 个窗口（窗长 10、步长 1，37 维特征）；`C1` 窗口数 26,421 / 6,431 / 8,101；`C2` 依次留出一档负载。CSV 表头须包含 `timestamp,label,bg_bw,round` 及 24 个基础 KPI 字段，样例如下：

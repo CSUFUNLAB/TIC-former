@@ -566,6 +566,7 @@ def summary(p, method, key, values, ref, source):
         model_scope="TIC-Former single model only (no baseline retraining)",
         config_mode="fixed-reconstruction",
         integrity_status="passed",
+        paper_reproduction_claimed=False,
         environment=f"{platform.platform()}|py{platform.python_version()}|torch{torch.__version__}|np{np.__version__}|workers=0",
         source=source,
     )
@@ -863,6 +864,7 @@ def software(device):
             locked[pkg] = metadata.version(pkg)
     return dict(
         python=sys.version,
+        python_implementation=platform.python_implementation(),
         numpy=np.__version__,
         torch=str(torch.__version__),
         platform=platform.platform(),
@@ -1055,6 +1057,7 @@ def check_environment(device, workers):
     require(sys.platform == "win32", "Supported only on Windows x64")
     require(platform.machine().lower() in ("amd64", "x86_64"), "Requires Windows x64")
     require(sys.version_info[:3] == (3, 11, 13), "Requires CPython 3.11.13")
+    require(platform.python_implementation() == "CPython", "Requires CPython")
     require(np.__version__ == "1.26.4", "Requires numpy==1.26.4")
     require(str(torch.__version__) == "2.6.0+cpu", "Requires torch==2.6.0+cpu")
     require(torch.version.cuda is None and not torch.cuda.is_available(), "Requires CPU-only PyTorch build (cuda is None)")
