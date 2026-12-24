@@ -280,6 +280,15 @@ class ReviewTests(unittest.TestCase):
                 with self.assertRaises(FileNotFoundError):
                     run_mod.main()
 
+    def test_parameter_count_breakdown(self):
+        model = TIC_Former(CONFIG["C1"], ORDER_SELF, [0, 1, 2, 3])
+        total = sum(p.numel() for p in model.parameters())
+        infer_only = sum(
+            p.numel() for n, p in model.named_parameters() if not n.startswith("discriminators.")
+        )
+        self.assertGreater(total, 0)
+        self.assertGreater(total, infer_only)
+
 
 if __name__ == "__main__":
     unittest.main()
