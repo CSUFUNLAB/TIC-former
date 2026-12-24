@@ -714,19 +714,11 @@ def verify(p, folder, smoke, expected):
             ):
                 row[field] = "N/A"
         rows.append(row)
+    manifest_path = folder / "artifact_manifest.sha256"
+    if manifest_path.exists():
+        verify_artifact_manifest(folder, expected)
     write_rows(folder / "folds.csv", fold_rows)
     write_rows(folder / "scores.csv", rows)
-    manifest_lines = [
-        f"# snapshot={expected['snapshot']} protocol={p} smoke={smoke}",
-        f"{expected['implementation_sha256']}  run.py",
-        f"{expected['config_sha256']}  configs.json",
-        f"{expected['manifest_sha256']}  manifest.csv",
-        f"{expected['requirements_sha256']}  requirements.txt",
-    ]
-    for path in sorted(folder.rglob("*")):
-        if path.is_file() and path.name != "artifact_manifest.sha256":
-            manifest_lines.append(f"{digest(path)}  {path.relative_to(folder).as_posix()}")
-    (folder / "artifact_manifest.sha256").write_text("\n".join(manifest_lines) + "\n", encoding="utf-8")
     if smoke:
         print(p, "smoke only; not paper verification")
         return True
@@ -744,6 +736,43 @@ def verify(p, folder, smoke, expected):
             f"scope={r['comparison_scope']}",
         )
     return True
+
+
+def create_artifact_manifest(p, folder, smoke, expected):
+    manifest_path = folder / "artifact_manifest.sha256"
+    require(not manifest_path.exists(), "artifact_manifest.sha256 already exists")
+    require((folder / "scores.csv").is_file() and (folder / "folds.csv").is_file(), "Run verify first")
+    lines = [
+        f"# snapshot={expected['snapshot']} protocol={p} smoke={smoke}",
+        f"{expected['implementation_sha256']}  run.py",
+        f"{expected['config_sha256']}  configs.json",
+        f"{expected['manifest_sha256']}  manifest.csv",
+        f"{expected['requirements_sha256']}  requirements.txt",
+    ]
+    for path in sorted(folder.rglob("*")):
+        if path.is_file() and path.name != "artifact_manifest.sha256":
+            lines.append(f"{digest(path)}  {path.relative_to(folder).as_posix()}")
+    manifest_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def verify_artifact_manifest(folder, expected):
+    manifest_path = folder / "artifact_manifest.sha256"
+    anchor = {
+        "run.py": expected["implementation_sha256"],
+        "configs.json": expected["config_sha256"],
+        "manifest.csv": expected["manifest_sha256"],
+        "requirements.txt": expected["requirements_sha256"],
+    }
+    for line in manifest_path.read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        recorded, rel = line.split("  ", 1)
+        if rel in anchor:
+            require(anchor[rel] == recorded, "Anchor mismatch: " + rel)
+        else:
+            target = folder / rel
+            require(target.is_file(), "Missing artifact: " + rel)
+            require(digest(target) == recorded, "Artifact tampered: " + rel)
 
 
 def digest_array(y, ids):
@@ -1035,6 +1064,9 @@ def experiment(args):
         if not verify(p, run_root, args.smoke, expected):
             raise SystemExit(2)
         return
+    if args.action == "create-manifest":
+        create_artifact_manifest(p, run_root, args.smoke, expected)
+        return
     require(args.raw is not None, "Supply --raw with original CSVs; no archive fallback")
     groups, hashes = tracks(args.raw, ROOT / "manifest.csv", p.startswith("C"))
     for fold in FOLDS[p]:
@@ -1116,7 +1148,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="TIC-Former: raw-data training and independent verification"
     )
-    parser.add_argument("action", choices=["prepare", "train", "evaluate", "verify", "recount", "all"])
+    parser.add_argument("action", choices=["prepare", "train", "evaluate", "verify", "create-manifest", "recount", "all"])
     parser.add_argument("protocol", choices=FOLDS)
     parser.add_argument("--raw", type=Path)
     parser.add_argument("--out", type=Path, default=Path("runs"))

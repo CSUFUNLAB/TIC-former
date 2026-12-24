@@ -235,9 +235,9 @@ class ReviewTests(unittest.TestCase):
             with mock.patch.object(run_mod, "check_environment", return_value=None), mock.patch.object(
                 run_mod, "tracks", return_value=(fake_groups, {"dummy.csv": "0" * 64})
             ):
-                for action in ("train", "evaluate", "verify"):
+                for action in ("train", "evaluate", "verify", "create-manifest"):
                     argv = ["run.py", action, "A", "--out", str(out_dir), "--smoke"]
-                    if action != "verify":
+                    if action in ("train", "evaluate"):
                         argv.extend(["--raw", str(raw_dir)])
                     with mock.patch.object(sys, "argv", argv):
                         run_mod.main()
@@ -250,6 +250,17 @@ class ReviewTests(unittest.TestCase):
             self.assertTrue((leaf / "run.json").is_file())
             self.assertTrue((leaf / "train_metrics.json").is_file())
             self.assertTrue((leaf / "evaluate_metrics.json").is_file())
+
+            # Tampering scores.csv must be detected by verify via existing artifact_manifest.sha256.
+            scores_file = run_dir / "scores.csv"
+            orig_scores = scores_file.read_text(encoding="utf-8")
+            scores_file.write_text(orig_scores + " ", encoding="utf-8")
+            with mock.patch.object(run_mod, "check_environment", return_value=None), mock.patch.object(
+                sys, "argv", ["run.py", "verify", "A", "--out", str(out_dir), "--smoke"]
+            ):
+                with self.assertRaises(ValueError):
+                    run_mod.main()
+            scores_file.write_text(orig_scores, encoding="utf-8")
 
             # Tampering history.csv must be detected by verify.
             hist = leaf / "history.csv"
