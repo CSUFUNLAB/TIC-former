@@ -5,7 +5,7 @@
 > **核验范围与定位声明（仅限 TIC-Former 单模型固定配置近似重实现）**：
 > 1. **固定配置重实现（第 1 条）**：原论文逐折搜索与选参日志未找回，`configs.json` 固定为 `128/4/2/256`、`epochs=60`（无 GRL warmup），`scores.csv` 明确记录 `config_mode=fixed-reconstruction`，不与原表逐折选参混称。
 > 2. **独立代理协议（第 2 条）**：`A`、`B1`、`B2` 在 `scores.csv` 中单列为 `A-approx (non-equivalent split)`、`B1-proxy (positive-class-only proxy objective)`、`B2-proxy (positive-class-only proxy objective)`，不作为论文表 V、VI 等价复现。
-> 3. **受限数据（第 4 条）**：`C1`/`C2` 标记为 `restricted_author_approval`（需作者书面授权），不宣称第三方无条件独立复现。
+> 3. **自采数据公开发布（第 4 条）**：`C1`/`C2` 全部 28 个 `round1` KPI CSV 已通过本仓库 [Release v1.0-data](https://github.com/CSUFUNLAB/TIC-former/releases/tag/v1.0-data) 公开发布（`data_access=public_release_v1.0-data`），支持第三方直接下载并按 `manifest.json` 核验。
 > 4. **仅限单模型（第 5 条）**：`model_scope=TIC-Former single model only (no baseline retraining)`，不含任何基线模型训练与“相对最强基线提升”比较复核。
 > 5. **完整性与数值分离（第 6 条）**：`verify` 返回 `0` 仅表示 `integrity_status=passed`（内部哈希与预测一致性通过），不表述为“论文复现通过”；与参考值的差异单独以 `signed_gap`、`abs_gap`、`sd_gap` 报告。
 
@@ -50,7 +50,12 @@ py -3.11 -m venv .venv
   git -c core.autocrlf=false clone https://github.com/panitsasi/JamShield-Dataset.git ..\JamShield-Dataset
   git -C ..\JamShield-Dataset -c core.autocrlf=false checkout --detach 6a44c02e5dafdefdfd628e1712335c95eb5c48b9
   ```
-- **自采数据（C1 / C2，28 个 `round1` KPI CSV）**：无公开许可，**第三方独立复现标记为受限（需权利人书面授权）**。可向论文通讯作者 `tangfengxiao@csu.edu.cn` 发送主题 `Request: TIC-Former round1 merged KPI CSVs, DOI 10.1109/JSTSP.2026.3753099`（附姓名、单位、用途、保存方式与 `manifest.json`）申请；获批后将 28 个文件放入同一目录，文件命名规则为 `exp_<label>_pwr10dBm_<load>_round1_merged_kpi.csv`（`<label>` ∈ `{clean,type1..type6}`，`<load>` ∈ `{bg2M,bg10M,bg20M,bg35M}`）。7 类 × 4 负载，去掉前 10 条预热后共 41,989 条原始记录、41,457 个窗口（窗长 10、步长 1，37 维特征）；`C1` 窗口数 26,421 / 6,431 / 8,101；`C2` 依次留出一档负载。CSV 表头须包含 `timestamp,label,bg_bw,round` 及 24 个基础 KPI 字段，样例如下：
+- **自采数据（C1 / C2，28 个 `round1` KPI CSV）**：已随本仓库 [Release v1.0-data](https://github.com/CSUFUNLAB/TIC-former/releases/tag/v1.0-data) 公开发布（`TIC-former-round1-data.zip`，`4,173,432` 字节，SHA-256：`29a94eb5a09267a594348a19d9fed2773ba84f9aa626e3baddd53d03f9cb430b`）。可直接下载并解压：
+  ```powershell
+  Invoke-WebRequest -Uri "https://github.com/CSUFUNLAB/TIC-former/releases/download/v1.0-data/TIC-former-round1-data.zip" -OutFile "..\TIC-former-round1-data.zip"
+  Expand-Archive -Path "..\TIC-former-round1-data.zip" -DestinationPath "..\round1_data" -Force
+  ```
+  7 类 × 4 负载，去掉前 10 条预热后共 41,989 条原始记录、41,457 个窗口（窗长 10、步长 1，37 维特征）；`C1` 窗口数 26,421 / 6,431 / 8,101；`C2` 依次留出一档负载。CSV 表头须包含 `timestamp,label,bg_bw,round` 及 24 个基础 KPI 字段，样例如下：
   ```csv
   timestamp,label,bg_bw,round,rel_time,target_rssi_mean,target_rssi_std,target_iat_mean,target_iat_std,global_rssi_mean,global_rssi_std,target_rate_mean,target_rate_std,global_is_malformed_mean,global_is_malformed_std,target_retry_bit_mean,target_retry_bit_std,target_nav_duration_mean,target_nav_duration_std,target_pkt_count,global_nav_duration_mean,global_nav_duration_std,global_pkt_count,app_throughput_mbps,app_jitter_ms,app_lost_packets,app_total_packets,app_loss_percent
   1700000000.2,clean,10M,1,0.2,-42.5,1.2,0.004,0.001,-44.1,2.0,54.0,0.0,0.0,0.0,0.02,0.14,120.0,15.0,50,150.0,22.0,80,9.8,1.1,0,200,0.0
