@@ -35,7 +35,7 @@ python verify_reports.py
 每个命令块均从仓库根目录开始，使用独立环境和全新输出目录。第三方许可见 [B/THIRD_PARTY.md](B/THIRD_PARTY.md) 与 [events/licenses](events/licenses)。
 
 - A、B1、B2：[JamShield 固定快照](https://github.com/panitsasi/JamShield-Dataset/tree/6a44c02e5dafdefdfd628e1712335c95eb5c48b9/data)。将 RAW 换为仅含 20 个原始 CSV 的绝对路径。
-- C1、C2：[下载 Round1 KPI 数据集（28 个 CSV）](https://github.com/CSUFUNLAB/TIC-former/releases/tag/v1.0-data)，按[清单](A/manifest.csv)校验。将 `KPI_DIR` 换为解压目录，`PCAP_DIR` 换为配套的 28 个原始抓包所在目录。已有抓包统计时可将 `--captures PCAP_DIR` 换为 `--stats STATS_DIR`（含 `capture9`、`capture15`、`capture16`）。发布包不含抓包或统计文件，仅凭 KPI 无法还原[帧间时间特征](events/packet_timing.py)。
+- C1、C2：下载 [Round1 KPI（28 个 CSV）](https://github.com/CSUFUNLAB/TIC-former/releases/download/v1.0-data/TIC-former-round1-data.zip) 和 [配套抓包统计（84 个 NPZ）](https://github.com/CSUFUNLAB/TIC-former/releases/download/v1.0-data/TIC-former-round1-stats.zip)，分别解压。将 `KPI_DIR` 换为 CSV 所在目录，`STATS_DIR` 换为包含 `capture9`、`capture15`、`capture16` 和 `SHA256SUMS.txt` 的目录。程序按[清单](A/manifest.csv)校验 KPI。无需原始抓包；如需从配套抓包重建[时间特征](events/packet_timing.py)，可将 `--stats STATS_DIR` 替换为 `--captures PCAP_DIR`。
 
 ### A
 
@@ -70,7 +70,7 @@ python experiments/public/verify.py B2 results/B2
 ```bash
 cd events
 python -m pip install -r requirements-events.txt
-python prepare_events.py --data KPI_DIR --captures PCAP_DIR --out local_data
+python prepare_events.py --data KPI_DIR --stats STATS_DIR --out local_data
 ```
 
 ```bash
