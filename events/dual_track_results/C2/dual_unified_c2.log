@@ -1,0 +1,21 @@
+[C2] bg2M   s=42 (wa=0.01,wt=0.01,sc=0.0) | alarm=0.9580 far=0.0128 type=0.9477 e2e=0.8827 (169.0s)
+[C2] bg10M  s=42 (wa=0.01,wt=0.01,sc=0.0) | alarm=0.9499 far=0.2984 type=0.9725 e2e=0.8892 (66.7s)
+[C2] bg20M  s=42 (wa=0.01,wt=0.05,sc=1.0) | alarm=0.9961 far=0.0474 type=0.8715 e2e=0.8831 (72.7s)
+[C2] bg35M  s=42 (wa=0.05,wt=0.05,sc=0.0) | alarm=0.9550 far=0.5547 type=0.8092 e2e=0.7488 (119.6s)
+==> [C2] seed=42 mean: alarm=0.9647 far=0.2283 type=0.9002 e2e=0.8510
+[C2] bg2M   s=43 (wa=0.01,wt=0.02,sc=0.0) | alarm=0.8878 far=0.0000 type=0.9045 e2e=0.7048 (98.6s)
+[C2] bg10M  s=43 (wa=0.01,wt=0.01,sc=0.0) | alarm=0.9711 far=0.3329 type=0.9697 e2e=0.9205 (81.3s)
+[C2] bg20M  s=43 (wa=0.01,wt=0.05,sc=1.0) | alarm=1.0000 far=0.0000 type=0.8770 e2e=0.8945 (187.3s)
+[C2] bg35M  s=43 (wa=0.01,wt=0.05,sc=0.5) | alarm=0.9620 far=0.4608 type=0.8282 e2e=0.7813 (75.3s)
+==> [C2] seed=43 mean: alarm=0.9552 far=0.1984 type=0.8948 e2e=0.8253
+[C2] bg2M   s=44 (wa=0.01,wt=0.05,sc=0.0) | alarm=0.8952 far=0.0000 type=0.9535 e2e=0.7660 (71.1s)
+[C2] bg10M  s=44 (wa=0.05,wt=0.01,sc=0.0) | alarm=0.9545 far=0.3471 type=0.9722 e2e=0.8954 (62.8s)
+[C2] bg20M  s=44 (wa=0.01,wt=0.05,sc=1.0) | alarm=0.9920 far=0.0974 type=0.8733 e2e=0.8774 (118.9s)
+[C2] bg35M  s=44 (wa=0.01,wt=0.05,sc=0.0) | alarm=0.9846 far=0.1777 type=0.8107 e2e=0.8102 (79.6s)
+==> [C2] seed=44 mean: alarm=0.9566 far=0.1556 type=0.9024 e2e=0.8373
+[C2] bg2M   ENS (wa=0.01,wt=0.05,sc=0.0) | alarm=0.9135 far=0.0000 type=0.9314 e2e=0.7685
+[C2] bg10M  ENS (wa=0.01,wt=0.01,sc=0.0) | alarm=0.9615 far=0.3153 type=0.9713 e2e=0.9065
+[C2] bg20M  ENS (wa=0.01,wt=0.05,sc=1.0) | alarm=1.0000 far=0.0000 type=0.8817 e2e=0.8986
+[C2] bg35M  ENS (wa=0.01,wt=0.05,sc=0.0) | alarm=0.9698 far=0.3622 type=0.8167 e2e=0.7873
+==> [C2] 3-SEED INDIV E2E_MF1: 0.837845 ± 0.012832
+==> [C2] 3-SEED ENSEMBLE: alarm=0.961210 far=0.169363 type=0.900279 e2e=0.840242

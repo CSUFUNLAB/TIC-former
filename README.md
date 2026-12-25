@@ -86,3 +86,15 @@ python -m pip install -r requirements-events.txt
 python fit_v22.py fit/c2_v22
 ```
 
+### TIC-Former 统一入口复现（C1 与 C2）
+
+[events/run_dual_track.py](events/run_dual_track.py) 为 `TIC-Former` 在 C1 与 C2 协议上的统一复现入口（实测记录见 [events/dual_track_results](events/dual_track_results)）：
+
+- **C1**：3 种子独立均值 `0.959934 ± 0.003853`（`42: 0.9642`, `43: 0.9567`, `44: 0.9590`），3 种子集成 `0.962351`（`alarm_F1=0.993349`, `FAR=0.080450`, `type_mf1=0.969545`）。
+- **C2**：3 种子独立均值 `0.837845 ± 0.012832`（`42: 0.8510`, `43: 0.8253`, `44: 0.8373`），3 种子集成 `0.840242`（`alarm_F1=0.961210`, `FAR=0.169363`, `type_mf1=0.900279`，与论文 `0.858` 差值 `-0.0178`）。
+
+```bash
+cd events
+python run_dual_track.py --protocols C1 C2 --seeds 42 43 44
+```
+

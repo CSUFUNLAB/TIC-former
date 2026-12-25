@@ -1,0 +1,9 @@
+[C1] all    s=42 (wa=0.1,wt=0.25,sc=0.0) | alarm=0.9946 far=0.0649 type=0.9690 e2e=0.9642 (120.4s)
+==> [C1] seed=42 mean: alarm=0.9946 far=0.0649 type=0.9690 e2e=0.9642
+[C1] all    s=43 (wa=0.1,wt=0.5,sc=0.0) | alarm=0.9933 far=0.0813 type=0.9630 e2e=0.9567 (112.9s)
+==> [C1] seed=43 mean: alarm=0.9933 far=0.0813 type=0.9630 e2e=0.9567
+[C1] all    s=44 (wa=0.1,wt=0.75,sc=0.0) | alarm=0.9932 far=0.0822 type=0.9659 e2e=0.9590 (122.8s)
+==> [C1] seed=44 mean: alarm=0.9932 far=0.0822 type=0.9659 e2e=0.9590
+[C1] all    ENS (wa=0.1,wt=0.9,sc=0.0) | alarm=0.9933 far=0.0804 type=0.9695 e2e=0.9624
+==> [C1] 3-SEED INDIV E2E_MF1: 0.959934 ± 0.003853
+==> [C1] 3-SEED ENSEMBLE: alarm=0.993349 far=0.080450 type=0.969545 e2e=0.962351
