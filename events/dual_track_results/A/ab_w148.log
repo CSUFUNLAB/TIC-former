@@ -1,0 +1,45 @@
+[A] all                    s=42 (track2=off) | score=0.9756 far=0.0145 fnr=0.0411 (10.5s)
+==> [A] seed=42 mean=0.975563
+[A] all                    s=43 (track2=off) | score=0.9761 far=0.0218 fnr=0.0368 (9.2s)
+==> [A] seed=43 mean=0.976067
+[A] all                    s=44 (track2=off) | score=0.9720 far=0.0179 fnr=0.0464 (9.7s)
+==> [A] seed=44 mean=0.971960
+==> [A] 3-SEED MEAN: 0.974530 ± 0.002240
+[B1] 10db                   s=42 (track2=off) | score=0.9421 far=0.0263 fnr=0.0555 (13.5s)
+[B1] 20db                   s=42 (track2=off) | score=0.9710 far=0.0313 fnr=0.0250 (13.6s)
+[B1] 25db                   s=42 (track2=off) | score=0.9541 far=0.0419 fnr=0.0000 (11.8s)
+[B1] additional_end_devices s=42 (track2=off) | score=0.8558 far=0.0492 fnr=0.1532 (10.2s)
+[B1] dynamic_gain           s=42 (track2=off) | score=0.9139 far=0.0173 fnr=0.1523 (13.8s)
+[B1] los                    s=42 (track2=off) | score=0.9766 far=0.0386 fnr=0.0000 (13.3s)
+[B1] nlos                   s=42 (track2=off) | score=0.9276 far=0.0464 fnr=0.1101 (12.7s)
+==> [B1] seed=42 mean=0.934453
+[B1] 10db                   s=43 (track2=off) | score=0.9213 far=0.0459 fnr=0.0555 (13.9s)
+[B1] 20db                   s=43 (track2=off) | score=0.9699 far=0.0369 fnr=0.0214 (15.2s)
+[B1] 25db                   s=43 (track2=off) | score=0.9144 far=0.0817 fnr=0.0000 (12.1s)
+[B1] additional_end_devices s=43 (track2=off) | score=0.8608 far=0.0257 fnr=0.1922 (11.2s)
+[B1] dynamic_gain           s=43 (track2=off) | score=0.9088 far=0.0419 fnr=0.1523 (15.8s)
+[B1] los                    s=43 (track2=off) | score=0.9598 far=0.0677 fnr=0.0000 (15.1s)
+[B1] nlos                   s=43 (track2=off) | score=0.9236 far=0.0397 fnr=0.1209 (15.8s)
+==> [B1] seed=43 mean=0.922653
+[B1] 10db                   s=44 (track2=off) | score=0.9237 far=0.0481 fnr=0.0465 (16.8s)
+[B1] 20db                   s=44 (track2=off) | score=0.9653 far=0.0442 fnr=0.0232 (14.9s)
+[B1] 25db                   s=44 (track2=off) | score=0.9588 far=0.0375 fnr=0.0000 (15.7s)
+[B1] additional_end_devices s=44 (track2=off) | score=0.8597 far=0.0526 fnr=0.1396 (15.8s)
+[B1] dynamic_gain           s=44 (track2=off) | score=0.9354 far=0.0391 fnr=0.1068 (11.4s)
+[B1] los                    s=44 (track2=off) | score=0.9591 far=0.0621 fnr=0.0076 (16.3s)
+[B1] nlos                   s=44 (track2=off) | score=0.9188 far=0.0274 fnr=0.1358 (15.0s)
+==> [B1] seed=44 mean=0.931549
+==> [B1] 3-SEED MEAN: 0.929552 ± 0.006149
+[B2] constant               s=42 (track2=off) | score=0.9186 far=0.0375 fnr=0.0905 (15.9s)
+[B2] random                 s=42 (track2=off) | score=0.8750 far=0.0196 fnr=0.1521 (22.2s)
+[B2] reactive               s=42 (track2=off) | score=0.8982 far=0.0218 fnr=0.1183 (13.3s)
+==> [B2] seed=42 mean=0.897270
+[B2] constant               s=43 (track2=off) | score=0.9369 far=0.0179 fnr=0.0752 (15.3s)
+[B2] random                 s=43 (track2=off) | score=0.8676 far=0.0162 fnr=0.1641 (15.7s)
+[B2] reactive               s=43 (track2=off) | score=0.8877 far=0.0274 fnr=0.1298 (13.1s)
+==> [B2] seed=43 mean=0.897390
+[B2] constant               s=44 (track2=off) | score=0.9522 far=0.0436 fnr=0.0413 (11.2s)
+[B2] random                 s=44 (track2=off) | score=0.8888 far=0.0352 fnr=0.1255 (12.9s)
+[B2] reactive               s=44 (track2=off) | score=0.8881 far=0.0459 fnr=0.1203 (14.1s)
+==> [B2] seed=44 mean=0.909729
+==> [B2] 3-SEED MEAN: 0.901463 ± 0.007159
