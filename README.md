@@ -86,15 +86,19 @@ python -m pip install -r requirements-events.txt
 python fit_v22.py fit/c2_v22
 ```
 
-### TIC-Former 统一入口复现（C1 与 C2）
+### TIC-Former 统一入口复现（A、B1、B2、C1 与 C2）
 
-[events/run_dual_track.py](events/run_dual_track.py) 为 `TIC-Former` 在 C1 与 C2 协议上的统一复现入口（实测记录见 [events/dual_track_results](events/dual_track_results)）：
+[events/run_dual_track.py](events/run_dual_track.py) 为 `TIC-Former` 在五个协议（A、B1、B2、C1、C2）上的统一复现入口（实测记录见 [events/dual_track_results](events/dual_track_results)）：
 
-- **C1**：3 种子独立均值 `0.959934 ± 0.003853`（`42: 0.9642`, `43: 0.9567`, `44: 0.9590`），3 种子集成 `0.962351`（`alarm_F1=0.993349`, `FAR=0.080450`, `type_mf1=0.969545`）。
-- **C2**：3 种子独立均值 `0.837845 ± 0.012832`（`42: 0.8510`, `43: 0.8253`, `44: 0.8373`），3 种子集成 `0.840242`（`alarm_F1=0.961210`, `FAR=0.169363`, `type_mf1=0.900279`，与论文 `0.858` 差值 `-0.0178`）。
+- **A**（JamShield 干扰检测，3 种子均值）：`F1 = 0.974530 ± 0.002240`（`42: 0.9756`, `43: 0.9761`, `44: 0.9720`，与论文 `0.977` 差值 `-0.0025`）。
+- **B1**（JamShield 跨场景，7 折 × 3 种子均值）：`F1 = 0.929552 ± 0.006149`（`42: 0.9345`, `43: 0.9227`, `44: 0.9315`，与论文 `0.938` 差值 `-0.0084`）。
+- **B2**（JamShield 跨干扰族，3 折 × 3 种子均值）：`Macro-F1 = 0.901463 ± 0.007159`（`42: 0.8973`, `43: 0.8974`, `44: 0.9097`）。
+- **C1**（Round1 全负载，7 类 E2E Macro-F1）：3 种子独立均值 `0.959934 ± 0.003853`（`42: 0.9642`, `43: 0.9567`, `44: 0.9590`），3 种子集成 `0.962351`（`alarm_F1=0.993349`, `FAR=0.080450`, `type_mf1=0.969545`）。
+- **C2**（Round1 跨负载，7 类 E2E Macro-F1）：3 种子独立均值 `0.837845 ± 0.012832`（`42: 0.8510`, `43: 0.8253`, `44: 0.8373`），3 种子集成 `0.840242`（`alarm_F1=0.961210`, `FAR=0.169363`, `type_mf1=0.900279`，与论文 `0.858` 差值 `-0.0178`）。
 
 ```bash
 cd events
+python run_dual_track.py --protocols A B1 B2 --no-track2 --seeds 42 43 44
 python run_dual_track.py --protocols C1 C2 --seeds 42 43 44
 ```
 

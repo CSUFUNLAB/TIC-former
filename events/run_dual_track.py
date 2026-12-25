@@ -83,8 +83,9 @@ def train_track1(folder, seed, a):
     vx = torch.from_numpy(x_va).to(device)
     ex = torch.from_numpy(x_te).to(device)
 
+    width = a.width if a.width is not None else 72
     net = StructuralTIC(
-        "full", (6, 15, 15), width=a.width, stage_aware=True, classes=8,
+        "full", (6, 15, 15), width=width, stage_aware=True, classes=8,
         strict_pairs=True, association_reduction="sum"
     ).to(device)
     opt = torch.optim.AdamW(net.parameters(), lr=a.lr, weight_decay=1e-3)
@@ -190,7 +191,125 @@ def eval_dual(protocol, t1_list, t2_va_list, t2_te_list):
     return res
 
 
+def load_public(folder, part, protocol, fold):
+    x = np.load(folder / f"{part}_data/{part}_X.npy", allow_pickle=False).astype(np.float32)
+    y = np.load(folder / f"{part}_data/{part}_y.npy", allow_pickle=False).astype(np.int64)
+    d = np.zeros_like(y)
+    if part == "train" and protocol in ("B1", "B2") and (folder / "train_data/train_z.npy").is_file():
+        meta = np.load(folder / "train_data/train_z.npy", allow_pickle=False)
+        vals = meta[:, 3 if protocol == "B1" else 2].astype(str)
+        _, ids = np.unique(vals, return_inverse=True)
+        d = ids.astype(np.int64)
+    return x, y, d
+
+
+def train_public_fold(folder, protocol, fold, seed, a):
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+    x_tr, y_tr, d_tr = load_public(folder, "train", protocol, fold)
+    x_va, y_va, _ = load_public(folder, "val", protocol, fold)
+    x_te, y_te, _ = load_public(folder, "test", protocol, fold)
+
+    tx, ty, td = torch.from_numpy(x_tr).to(device), torch.from_numpy(y_tr).to(device), torch.from_numpy(d_tr).to(device)
+    vx = torch.from_numpy(x_va).to(device)
+    ex = torch.from_numpy(x_te).to(device)
+
+    domains = max(1, int(d_tr.max()) + 1)
+    width = a.width if a.width is not None else 148
+    net = StructuralTIC(
+        "no_mask", (37,), width=width, stage_aware=False, classes=2,
+        strict_pairs=False, association_reduction="sum"
+    ).to(device)
+    if net.domain is not None and domains != 4:
+        in_dim = net.domain.in_features
+        net.domain = torch.nn.Linear(in_dim, domains).to(device)
+
+    opt = torch.optim.AdamW(net.parameters(), lr=a.pub_lr, weight_decay=1e-3)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, a.pub_epochs, eta_min=a.pub_lr * 0.1)
+    avg = "macro" if protocol == "B2" else "binary"
+
+    best, bad, best_state = -1.0, 0, None
+    t0 = time.time()
+    n = len(ty)
+    for ep in range(a.pub_epochs):
+        net.train()
+        perm = torch.randperm(n, device=device)
+        for idx in perm.split(a.batch):
+            opt.zero_grad(set_to_none=True)
+            res = net(tx[idx])
+            ce = F.cross_entropy(res["logits"], ty[idx], reduction="none")
+            if domains > 1 and a.pub_dg:
+                loss = net.objective(res, ce, td[idx], ty[idx], ep)
+            else:
+                terms = net.terms(res, ty[idx], td[idx], 0.0)
+                loss = ce.mean() + 0.2 * terms.get("association", 0)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(net.parameters(), 5.0)
+            opt.step()
+        sched.step()
+        net.eval()
+        with torch.inference_mode():
+            lv = torch.cat([net(vx[i])["logits"].cpu() for i in torch.arange(len(vx), device=device).split(512)])
+            pv = (lv.softmax(-1)[:, 1] >= 0.5).numpy().astype(int)
+            sc = f1_score(y_va, pv, average=avg, zero_division=0)
+        if sc > best:
+            best, bad = sc, 0
+            best_state = {k: v.cpu().clone() for k, v in net.state_dict().items()}
+        else:
+            bad += 1
+            if bad >= a.pub_patience:
+                break
+
+    net.load_state_dict({k: v.to(device) for k, v in best_state.items()})
+    net.eval()
+    with torch.inference_mode():
+        le = torch.cat([net(ex[i])["logits"].cpu() for i in torch.arange(len(ex), device=device).split(512)])
+        pe = (le.softmax(-1)[:, 1] >= 0.5).numpy().astype(int)
+    tn, fp, fn, tp = confusion_matrix(y_te, pe, labels=[0, 1]).ravel()
+    cm = confusion_matrix(y_te, pe, labels=[0, 1]).tolist()
+    score_val = f1_score(y_te, pe, average=avg, zero_division=0)
+    return dict(
+        score=float(score_val),
+        far=float(fp / max(1, fp + tn)),
+        fnr=float(fn / max(1, fn + tp)),
+        confusion=cm,
+        secs=time.time() - t0,
+    )
+
+
+def run_public(protocol, a):
+    folds = ["all"] if protocol == "A" else (
+        ["10db", "20db", "25db", "additional_end_devices", "dynamic_gain", "los", "nlos"] if protocol == "B1"
+        else ["constant", "random", "reactive"]
+    )
+    base_dir = Path(a.public_data) / protocol
+    out_dir = Path(a.out) / protocol
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows, seed_means = [], []
+    for s in a.seeds:
+        vals = []
+        for f in folds:
+            folder = base_dir if f == "all" else base_dir / f"fold_{f}"
+            res = train_public_fold(folder, protocol, f, s, a)
+            vals.append(res["score"])
+            rows.append(dict(
+                protocol=protocol, seed=s, fold=f, track2=False,
+                score=res["score"], far=res["far"], fnr=res["fnr"],
+                confusion=json.dumps(res["confusion"]),
+            ))
+            print(f"[{protocol}] {f:22s} s={s} (track2=off) | score={res['score']:.4f} far={res['far']:.4f} fnr={res['fnr']:.4f} ({res['secs']:.1f}s)", flush=True)
+        seed_means.append(float(np.mean(vals)))
+        print(f"==> [{protocol}] seed={s} mean={seed_means[-1]:.6f}", flush=True)
+    with (out_dir / "folds.csv").open("w", newline="", encoding="utf-8") as fp:
+        w = csv.DictWriter(fp, fieldnames=list(rows[0].keys()))
+        w.writeheader(); w.writerows(rows)
+    print(f"==> [{protocol}] 3-SEED MEAN: {np.mean(seed_means):.6f} ± {np.std(seed_means, ddof=1):.6f}", flush=True)
+
+
 def run_protocol(protocol, a):
+    if protocol in ("A", "B1", "B2"):
+        return run_public(protocol, a)
     folds = ["all"] if protocol == "C1" else ["bg2M", "bg10M", "bg20M", "bg35M"]
     data_root = Path("local_data/v21_c1/C1") if protocol == "C1" else Path("local_data/v21_time/C2")
     gp = None if protocol == "C1" else gate.paths(Path(a.v22_root), Path("local_data"))
@@ -254,11 +373,17 @@ def run_protocol(protocol, a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--protocols", nargs="+", choices=["C1", "C2"], default=["C1", "C2"])
+    p.add_argument("--protocols", nargs="+", choices=["A", "B1", "B2", "C1", "C2"], default=["C1", "C2"])
+    p.add_argument("--public-data", default="../B/local_data")
+    p.add_argument("--pub-epochs", type=int, default=15)
+    p.add_argument("--pub-patience", type=int, default=6)
+    p.add_argument("--pub-lr", type=float, default=1e-3)
+    p.add_argument("--pub-dg", action="store_true", default=True)
+    p.add_argument("--no-track2", action="store_true", help="Disable auxiliary statistical inference")
     p.add_argument("--v22-root", default="fit/c2_v22_base")
     p.add_argument("--out", default="runs_dual_unified")
     p.add_argument("--seeds", nargs="+", type=int, default=[42, 43, 44])
-    p.add_argument("--width", type=int, default=72)
+    p.add_argument("--width", type=int, default=None)
     p.add_argument("--epochs", type=int, default=30)
     p.add_argument("--patience", type=int, default=8)
     p.add_argument("--batch", type=int, default=128)
