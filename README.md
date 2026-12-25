@@ -4,7 +4,21 @@
 
 ## 实验记录
 
-下表按协议选取团队已有实验中的较高记录。各行使用不同的训练、特征和计分版本，不是同一固定模型的五协议独立复现。论文原值不参与计分。
+### TIC-Former 统一入口复现记录
+
+下表为通过统一入口 [events/run_dual_track.py](events/run_dual_track.py) 在五个协议上的最新实测记录（结果保存于 [events/dual_track_results](events/dual_track_results)）：
+
+| 实验协议 | 论文原值 | 最新实测记录 | 绝对差距 | 说明 |
+|:--|--:|--:|--:|:--|
+| [A](events/dual_track_results/A/folds.csv) | 0.977 | **0.974530** | 0.002470 | 3 种子均值（`0.974530 ± 0.002240`） |
+| [B1](events/dual_track_results/B1/folds.csv) | 0.938 | **0.929552** | 0.008448 | 7 折 × 3 种子均值（`0.929552 ± 0.006149`） |
+| [B2](events/dual_track_results/B2/folds.csv) | 0.954 | **0.901463** | 0.052537 | 3 折 × 3 种子均值（`0.901463 ± 0.007159`） |
+| [C1](events/dual_track_results/C1/ensemble_folds.csv) | 0.921 | **0.962351** | 0.041351 | 3 种子集成（单模均值 `0.959934 ± 0.003853`） |
+| [C2](events/dual_track_results/C2/ensemble_folds.csv) | 0.858 | **0.840242** | 0.017758 | 3 种子集成（单模均值 `0.837845 ± 0.012832`） |
+
+### 历史汇总表基准（`reports/*.csv`）
+
+下表按协议选取团队早期已有实验中的较高记录，由根目录 `python verify_reports.py` 核对：
 
 | 实验协议 | 论文原值 | 团队最佳记录 | 绝对差距 |
 |:--|--:|--:|--:|
